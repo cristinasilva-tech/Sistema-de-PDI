@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de PDI</title>
+<meta name="claude:search" content="Protótipo funcional de um sistema web de Plano de Desenvolvimento Individual (PDI) em português. Colaboradores cadastram competências e ações no modelo 70-20-10 por um assistente em etapas, gestores aprovam, registram atas de 1:1 e validam marcos, e o RH acompanha adesão, exporta relatórios e controla LGPD. Visual de painel de controle com cinza aço, preto e vermelho de alerta, parecido com ferramentas de gestão de desempenho.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111417,#eef1f3);--mut:light-dark(#56606a,#9ea8b1);--pan:light-dark(#d5dbe0,#262b30);--soft:light-dark(#eef1f4,#1e2226);--line:light-dark(#c4cbd1,#373d43);--red:light-dark(#d41c12,#ff5d52);--redbg:light-dark(#fde8e6,#3a1d1b);--ok:light-dark(#1d6b40,#74d49e);--okbg:light-dark(#e2f2e8,#173022);--top:light-dark(#111417,#0b0d0f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:22px}h3{font-size:18px}h4{font-size:15px}
+p{margin:0}a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+header.top{background:var(--top);color:#f2f4f6}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:10px}
+.brand{font:700 20px "Inter Tight",sans-serif;display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand svg{flex:none}
+nav.main{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+nav.main a{color:#c9d0d6;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+nav.main a[aria-current=page]{background:#2a3036;color:#fff}
+nav.main a:hover{color:#fff}
+.who{display:flex;align-items:center;gap:8px;font-size:14px;color:#c9d0d6}
+.who select{background:#1f2428;color:#fff;border-color:#3a4148;width:auto;max-width:260px}
+main{padding-block:24px 56px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.sec:hover{border-color:var(--ink)}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #2b7cf6;outline-offset:2px}
+input,select,textarea{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+textarea{resize:vertical}
+input[type=checkbox]{width:20px;min-height:20px;height:20px;accent-color:var(--ink);flex:none}
+input[type=range]{padding:0;border:0;accent-color:var(--ink)}
+[aria-invalid=true]{border-color:var(--red)}
+label{font-weight:600;font-size:15px}
+.mut{color:var(--mut)}.sm{font-size:14px}.red{color:var(--red);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.end{justify-content:flex-end}.sp{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.panel{background:var(--soft);border-radius:14px;padding:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.pagehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:20px}
+.pagehead p{margin-top:6px}
+/* painel */
+.hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;margin-bottom:20px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.readout{background:var(--pan);border-radius:16px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:280px}
+.big{font:700 clamp(72px,11vw,128px)/.9 "Inter Tight",sans-serif;letter-spacing:-.03em}
+.big small{font-size:.4em}
+.readout .bar{height:14px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+.strips{display:grid;gap:10px}
+.strip{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;background:var(--bg);min-height:64px}
+.strip:hover{border-color:var(--ink)}
+.strip b{font:700 34px/1 "Inter Tight",sans-serif}
+.strip.alert{background:var(--redbg);border-color:var(--red)}
+.strip.alert b{color:var(--red)}
+.strip span.go{color:var(--mut);font-size:14px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;align-items:end}
+.filters .fld{flex:1 1 180px;margin:0}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.list li a{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:var(--bg);text-decoration:none;border:1px solid transparent}
+.list li a:hover{border-color:var(--line)}
+.bars{display:grid;gap:12px;margin-top:14px}
+.brow{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) 64px;gap:12px;align-items:center;font-size:15px}
+.brow em{font-style:normal;text-align:end;font-weight:600}
+.bar{height:10px;background:var(--pan);border-radius:6px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:6px}
+.bar i.r{background:var(--red)}.bar i.ok{background:var(--ok)}
+.bar .tgt{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--red)}
+/* pills */
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--soft);border:1px solid var(--line)}
+.pill.s1{background:var(--pan);border-color:var(--pan)}
+.pill.s2{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill.s3{background:var(--bg);border:1px dashed var(--ink)}
+.pill.s4,.pill.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+.pill.late{background:var(--redbg);color:var(--red);border-color:transparent}
+.tag{font-size:13px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--pan)}
+.tag.t70{background:var(--ink);color:var(--bg)}.tag.t20{background:var(--pan)}.tag.t10{background:transparent;border:1px solid var(--line)}
+/* table */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr[data-act]{cursor:pointer}tbody tr[data-act]:hover{background:var(--soft)}
+td .bar{width:90px;display:inline-block;vertical-align:middle;margin-inline-end:8px}
+/* detalhe */
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:16px 0 0}
+.steps li{flex:1 1 110px;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:14px;font-weight:600;color:var(--mut)}
+.steps li.done{background:var(--pan);color:var(--ink)}
+.steps li.cur{background:var(--ink);color:var(--bg)}
+.dhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start}
+@media(max-width:700px){.dhead{grid-template-columns:minmax(0,1fr)}}
+.ring{font:700 56px/1 "Inter Tight",sans-serif}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;color:var(--mut);font-size:15px}
+.obj{margin-top:16px;font-size:17px;max-width:70ch}
+.banner{padding:12px 16px;border-radius:10px;background:var(--redbg);border:1px solid var(--red);margin-top:16px}
+.banner.info{background:var(--soft);border-color:var(--line)}
+.sect{margin-top:36px}
+.sect>h2{margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.comp{margin-bottom:28px}
+.comph{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+.just{margin:6px 0 12px;color:var(--mut);max-width:80ch}
+.acts{display:grid;gap:12px}
+.act{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.act.late{border-color:var(--red)}
+.acth{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.desc{font-weight:600;font-size:17px}
+dl.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px 18px;margin:0}
+dl.meta dt{font-size:13px;color:var(--mut);font-weight:600}dl.meta dd{margin:0;font-size:15px}
+.prog{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:10px;align-items:center}
+.rng{display:grid;gap:4px;font-size:14px}
+.evs ul{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.evs li{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tl>li{position:relative;padding:0 0 24px 30px;border-inline-start:2px solid var(--line);margin-inline-start:9px}
+.tl>li:last-child{border-color:transparent}
+.tl>li::before{content:"";position:absolute;left:-10px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--bg);border:3px solid var(--line)}
+.tl>li.done::before{background:var(--ink);border-color:var(--ink)}
+.tl>li.late::before{border-color:var(--red)}
+.tl>li.next::before{border-color:var(--ink)}
+.qa{display:grid;gap:8px;margin:10px 0}
+.qa p b{display:block;font-size:14px;color:var(--mut)}
+.imm{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.hist{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.hist li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;font-size:15px}
+@media(max-width:600px){.hist li{grid-template-columns:minmax(0,1fr);gap:0}}
+/* wizard */
+.wsteps{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 24px;padding:0;list-style:none}
+.wsteps button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 14px Inter,sans-serif;cursor:pointer}
+.wsteps button[aria-current=step]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wsteps button.err{border-color:var(--red);color:var(--red)}
+.wsteps button:disabled{cursor:not-allowed;opacity:.5}
+.fld{display:grid;gap:6px;margin-bottom:18px}
+.hint{font-size:14px;color:var(--mut)}
+.msg{font-size:14px;color:var(--red);font-weight:500;min-height:0}
+.msg:empty{display:none}
+.wbody{max-width:880px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer;text-align:start}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.counter{font:700 28px "Inter Tight",sans-serif}
+.aed{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;background:var(--bg)}
+.aed .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 16px}
+.cblock{background:var(--soft);border-radius:14px;padding:16px;margin-bottom:20px}
+.cblock>h3{margin-bottom:10px}
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+.ex div{padding:12px;border-radius:10px;font-size:15px}
+.ex .bad{background:var(--redbg)}.ex .good{background:var(--okbg)}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.wfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px;margin-top:8px;max-width:880px}
+.warnbox{padding:12px 16px;border-radius:10px;background:var(--redbg);border:1px solid var(--red);margin-bottom:16px;font-size:15px}
+.warnbox:empty{display:none}
+.errs{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.errs button{background:none;border:0;padding:0;color:var(--red);font:500 15px Inter,sans-serif;text-align:start;cursor:pointer;text-decoration:underline}
+/* states */
+.empty{text-align:center;padding:48px 16px;border:1px dashed var(--line);border-radius:14px}
+.empty svg{margin-bottom:12px}
+.empty p{color:var(--mut);margin:8px auto 16px;max-width:52ch}
+.sk{background:linear-gradient(90deg,var(--soft),var(--pan),var(--soft));background-size:200% 100%;animation:sh 1.2s linear infinite;border-radius:12px}
+@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+#ov{position:fixed;inset:0;background:rgb(0 0 0/.5);display:grid;place-items:center;padding:16px;z-index:50}
+#ov[hidden]{display:none}
+.dlg{background:var(--bg);color:var(--ink);width:min(640px,100%);max-height:90vh;overflow:auto;border-radius:14px;padding:22px;display:grid;gap:16px}
+.dlg .imm-warn{padding:12px 14px;background:var(--redbg);border-radius:10px;border:1px solid var(--red)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:60;width:min(520px,calc(100% - 32px))}
+#toast div{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;font-weight:500}
+#toast div.e{background:var(--red);color:#fff}
+footer{border-top:1px solid var(--line);padding-block:20px;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#painel"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="15" width="6" height="10" rx="1.5" fill="#d5dbe0"/><rect x="10" y="9" width="6" height="16" rx="1.5" fill="#d5dbe0"/><rect x="19" y="2" width="6" height="23" rx="1.5" fill="#e8251a"/></svg>PDI</a>
+  <nav class="main" id="nav" aria-label="Principal"></nav>
+  <div class="who"><label for="persona">Entrar como</label><select id="persona"></select></div>
+</div></header>
+<main class="wrap" id="app" aria-live="polite"><p class="mut">Carregando o sistema de PDI…</p></main>
+<footer><div class="wrap"><span>Protótipo com dados fictícios. As alterações ficam salvas apenas neste navegador.</span><button class="btn sec sm" data-act="reset">Restaurar dados de exemplo</button></div></footer>
+<div id="ov" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+/* ---------- utilidades ---------- */
+const D0=new Date();D0.setHours(0,0,0,0);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY=iso(D0);
+const addD=n=>{const d=new Date(D0);d.setDate(d.getDate()+n);return iso(d)};
+const pd=s=>{const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=s=>s?pd(s).toLocaleDateString('pt-BR'):'—';
+const fmtM=s=>pd(s).toLocaleDateString('pt-BR',{month:'short',year:'numeric'}).replace('.','').replace(' de ','/');
+const diff=s=>Math.round((pd(s)-D0)/864e5);
+const stamp=()=>{const d=new Date();return iso(d)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const fmtS=s=>fmt(s)+(s&&s.length>10?' às '+s.slice(11):'');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let SEQ=0;const uid=p=>p+Date.now().toString(36)+(SEQ++).toString(36);
+const $=s=>document.querySelector(s);
+const avg=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length):0;
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+const TIPOS={'70':{n:'Prática no trabalho',s:'70 · Prática',ex:'projetos, desafios, responsabilidades novas'},'20':{n:'Troca e mentoria',s:'20 · Mentoria',ex:'feedback, mentoria, shadowing, comunidades'},'10':{n:'Estudo formal',s:'10 · Estudo',ex:'cursos, leituras, certificações'}};
+const STATUS=['Rascunho','Em aprovação','Ativo','Em revisão','Concluído'];
+const AREAS=['Tecnologia','Comercial','Operações','Pessoas'];
+const PERG=['O que você consegue fazer hoje que não conseguia no início do ciclo?','Qual é a evidência mais forte do seu progresso até aqui?','O que está travando e que apoio você precisa?','O que vamos ajustar até o próximo marco?'];
+const LIMITE=3;
+const GEN=/^(melhorar|aprimorar|desenvolver|trabalhar|aperfeiçoar|aperfeicoar|ser mais|ter mais|buscar|aprender|estudar|focar|praticar)\b/i;
+const MENS=/\d|%|entreg|apresent|publica|aprova|relat|document|certific|feedback|nota|avalia|link|ata\b|dashboard|registr|conclu|realizad|PR\b|pull request/i;
+const SENS=/(sa[uú]de|doen[cç]a|diagn[oó]stic|\bCID\b|gravidez|gr[aá]vida|licen[cç]a m[eé]dica|atestado|religi|partid|sindica|orienta[cç][aã]o sexual|\bra[cç]a\b|etnia|biom[eé]tric|defici[eê]ncia|tratamento|psiqui|terapia|ansiedade|depress)/i;
+
+/* ---------- dados mockados ---------- */
+function mkMarcos(c){const out=[];for(let k=1;k<=4;k++){let d;if(k<4){d=pd(c.inicio);d.setDate(d.getDate()+91*k)}else d=pd(c.fim);out.push({id:uid('m'),titulo:k<4?'Checkpoint trimestral '+k:'Revisão final do ciclo',data:iso(d),reg:null,adendos:[]})}return out}
+function seed(){
+  const users=[
+    {id:'u1',nome:'Ana Beatriz Souza',cargo:'Analista de Dados Pleno',area:'Tecnologia',gestorId:'g1',papel:'colaborador'},
+    {id:'u2',nome:'Bruno Lima',cargo:'Desenvolvedor Back-end Sênior',area:'Tecnologia',gestorId:'g1',papel:'colaborador'},
+    {id:'u3',nome:'Camila Rocha',cargo:'Designer de Produto Pleno',area:'Tecnologia',gestorId:'g1',papel:'colaborador'},
+    {id:'u4',nome:'Diego Martins',cargo:'Executivo de Contas',area:'Comercial',gestorId:'g2',papel:'colaborador'},
+    {id:'u5',nome:'Eduarda Nunes',cargo:'Analista de Customer Success',area:'Comercial',gestorId:'g2',papel:'colaborador'},
+    {id:'u9',nome:'Isabela Freitas',cargo:'Analista de Inteligência Comercial',area:'Comercial',gestorId:'g2',papel:'colaborador'},
+    {id:'u6',nome:'Felipe Araújo',cargo:'Coordenador de Logística',area:'Operações',gestorId:'g3',papel:'colaborador'},
+    {id:'u7',nome:'Gabriela Torres',cargo:'Analista de Processos Júnior',area:'Operações',gestorId:'g3',papel:'colaborador'},
+    {id:'u8',nome:'Henrique Prado',cargo:'Analista de Qualidade',area:'Operações',gestorId:'g3',papel:'colaborador'},
+    {id:'u10',nome:'Júlia Campos',cargo:'Analista de Recrutamento',area:'Pessoas',gestorId:'r1',papel:'colaborador'},
+    {id:'g1',nome:'Carlos Mendes',cargo:'Gerente de Engenharia',area:'Tecnologia',gestorId:null,papel:'gestor'},
+    {id:'g2',nome:'Patrícia Alves',cargo:'Gerente Comercial',area:'Comercial',gestorId:null,papel:'gestor'},
+    {id:'g3',nome:'Rafael Costa',cargo:'Gerente de Operações',area:'Operações',gestorId:null,papel:'gestor'},
+    {id:'r1',nome:'Renata Oliveira',cargo:'Business Partner de RH',area:'Pessoas',gestorId:null,papel:'rh'}];
+  const comps=[
+    ['k1','Comunicação executiva','Comportamental','Sintetizar e apresentar informações para a liderança com clareza e foco em decisão.'],
+    ['k2','Gestão de stakeholders','Comportamental','Mapear interesses, negociar escopo e manter alinhamento com áreas parceiras.'],
+    ['k3','Engenharia e modelagem de dados','Técnica','Projetar modelos de dados confiáveis, versionados e documentados.'],
+    ['k4','Liderança de pessoas','Liderança','Dar direção, delegar, acompanhar e desenvolver pessoas do time.'],
+    ['k5','Arquitetura de software','Técnica','Tomar decisões de arquitetura com análise de trade-offs registrada em ADRs.'],
+    ['k6','Visão de produto','Negócio','Conectar problemas de usuários a resultados de negócio e priorizar com evidências.'],
+    ['k7','Negociação','Negócio','Conduzir negociações complexas preservando margem e relacionamento.'],
+    ['k8','Orientação a dados','Técnica','Usar dados para diagnosticar problemas e embasar decisões.'],
+    ['k9','Gestão do tempo e priorização','Comportamental','Organizar agenda e entregas com base em impacto e urgência.'],
+    ['k10','Resolução de problemas complexos','Comportamental','Estruturar problemas, levantar hipóteses e testar soluções.'],
+    ['k11','Feedback e desenvolvimento de pessoas','Liderança','Dar e receber feedback específico, frequente e acionável.'],
+    ['k12','Inglês para negócios','Técnica','Conduzir reuniões e escrever documentos em inglês.',false]
+  ].map(([id,nome,cat,desc,ativa=true])=>({id,nome,cat,desc,ativa}));
+  const ciclos=[
+    {id:'c0',inicio:addD(-530),fim:addD(-166)},
+    {id:'c1',inicio:addD(-165),fim:addD(200)}];
+  ciclos.forEach(c=>c.nome='Ciclo '+fmtM(c.inicio)+' – '+fmtM(c.fim));
+  const A=(comp,tipo,desc,evid,apoio,resp,prazo,pct,atual,evs=[])=>({id:uid('a'),comp,tipo,desc,evid,apoio,resp,prazo:addD(prazo),pct,atual:addD(atual),evs:evs.map(([nome,url,d,val])=>({id:uid('e'),tipo:url?'link':'anexo',nome,url:url||'',data:addD(d),val:!!val}))});
+  const H=(d,autor,txt)=>({em:addD(d)+' 10:'+String(10+Math.abs(d)%40).padStart(2,'0'),autor,txt});
+  const P=(id,colabId,cicloId,status,objetivo,cs,acoes,hist)=>{const u=users.find(x=>x.id===colabId);const c=ciclos.find(x=>x.id===cicloId);return{id,colabId,gestorId:u.gestorId,cicloId,cargo:u.cargo,area:u.area,objetivo,status,comps:cs.map(([id,just])=>({id,just})),acoes,marcos:mkMarcos(c),perguntas:[...PERG],hist:hist.reverse(),devolucao:null}};
+  const REG=(m,d,por,resp,ata,enc,val=true)=>{m.reg={em:addD(d)+' 15:30',por,respostas:resp,ata,enc,validado:val}};
+  const p1=P('p1','u1','c1','Ativo','Evoluir para Analista de Dados Sênior em até 18 meses, liderando análises de ponta a ponta para a área Comercial.',
+    [['k1','No último ciclo, 2 apresentações para a diretoria precisaram ser refeitas por excesso de detalhe técnico; foi a principal lacuna do feedback 360.'],['k2','As demandas de dados chegam sem priorização de 3 áreas clientes e o lead time médio passou de 18 dias úteis.'],['k3','A receita ainda é calculada em 4 planilhas manuais; modelar essa camada é requisito para a posição sênior.']],
+    [A('k1','70','Apresentar o resultado mensal de churn no comitê comercial, em até 10 minutos e 5 slides, a partir de novembro','3 apresentações realizadas com nota ≥ 4/5 no formulário de feedback do comitê','Revisão do roteiro com o gestor 2 dias antes','Carlos Mendes',45,34,-6,[['Slides do comitê de novembro (churn)','',-20,true],['Formulário de feedback do comitê','https://forms.exemplo.com.br/comite-nov',-19,false]]),
+     A('k1','20','Fazer 4 sessões quinzenais de mentoria sobre storytelling com dados com a gerente comercial','4 sessões registradas, cada uma com 1 aprendizado aplicado em uma entrega real','Agenda reservada da mentora','Patrícia Alves',-10,50,-40),
+     A('k1','10','Concluir o curso Storytelling com Dados (12h) e publicar um resumo de 1 página no wiki do time','Certificado emitido e link do resumo publicado','Licença do curso paga pela empresa','Ana Beatriz Souza',-60,100,-62,[['Certificado do curso (PDF)','',-62,true],['Resumo no wiki do time','https://wiki.exemplo.com.br/dados/storytelling',-61,true]]),
+     A('k2','70','Conduzir o ritual quinzenal de priorização de demandas de dados com Comercial, Operações e CS','Backlog priorizado publicado a cada 15 dias e lead time médio abaixo de 10 dias úteis','Patrocínio do gestor para convocar as áreas','Carlos Mendes',90,40,-12,[['Backlog priorizado – quinzena 1/dez','https://wiki.exemplo.com.br/dados/backlog',-12,false]]),
+     A('k2','20','Acompanhar (shadowing) 3 reuniões de negociação de escopo conduzidas pelo gestor','3 registros de observação com 2 práticas aplicadas no ritual de priorização','—','Carlos Mendes',20,66,-15),
+     A('k3','70','Modelar a camada de métricas de receita no dbt, substituindo as 4 planilhas manuais','Pull request aprovado em produção e 4 planilhas descontinuadas','Pareamento com Bruno Lima (2h por semana)','Bruno Lima',120,20,-9),
+     A('k3','10','Concluir a trilha dbt Fundamentals e a certificação de Analytics Engineer','Certificado emitido','Voucher da certificação','Ana Beatriz Souza',150,10,-30)],
+    [H(-170,'Ana Beatriz Souza','Rascunho criado'),H(-167,'Ana Beatriz Souza','Enviado para aprovação'),H(-163,'Carlos Mendes','PDI aprovado. Comentário: "Boa escolha de competências; vamos priorizar o comitê comercial."'),H(-74,'Carlos Mendes','1:1 do marco "Checkpoint trimestral 1" registrada e marco validado'),H(-6,'Ana Beatriz Souza','Progresso de "Apresentar o resultado mensal de churn…" alterado de 0% para 34%')]);
+  REG(p1.marcos[0],-74,'Carlos Mendes',['Consigo montar a narrativa da análise antes de abrir o notebook.','O curso concluído e o resumo publicado no wiki.','A agenda da mentoria atrasou por conflito de calendário.','Remarcar 2 sessões de mentoria até dezembro e começar o comitê em novembro.'],'Ana concluiu o curso antes do prazo e publicou o resumo. Mentoria com Patrícia atrasou por agenda. Combinamos ensaio da primeira apresentação no comitê 2 dias antes.','Carlos envia convite do ensaio; Ana remarca mentorias até 15/12.');
+  const p2=P('p2','u2','c1','Ativo','Assumir a posição de Tech Lead do squad de Pagamentos no próximo ciclo, com até 5 pessoas no time.',
+    [['k4','Vou assumir a liderança técnica do squad em 2027 e ainda não conduzi 1:1s nem delegação formal.'],['k5','As duas últimas decisões de arquitetura foram tomadas sem registro e geraram retrabalho de 3 sprints.']],
+    [A('k4','70','Conduzir 1:1 quinzenais com 2 desenvolvedores júnior do squad durante 3 meses','12 1:1s registradas e um plano de desenvolvimento criado para cada júnior','Roteiro de 1:1 do RH','Carlos Mendes',-20,40,-48),
+     A('k4','20','Participar do grupo de mentoria de novas lideranças (6 encontros mensais)','Presença em 6 encontros e 1 caso prático apresentado ao grupo','Inscrição pelo RH','Renata Oliveira',60,33,-52),
+     A('k5','70','Escrever e aprovar ADRs para as 3 próximas decisões de arquitetura do squad de Pagamentos','3 ADRs publicados no repositório e revisados pelo comitê de arquitetura','Revisão do arquiteto-chefe','Carlos Mendes',-5,33,-55,[['ADR-014 · Idempotência de cobranças','https://git.exemplo.com.br/pagamentos/adr/014',-55,true]]),
+     A('k5','10','Ler Fundamentals of Software Architecture e apresentar uma tech talk de 30 minutos ao time','Tech talk realizada com gravação publicada no canal do time','—','Bruno Lima',80,50,-60)],
+    [H(-160,'Bruno Lima','Rascunho criado'),H(-158,'Bruno Lima','Enviado para aprovação'),H(-150,'Carlos Mendes','PDI aprovado'),H(-74,'Carlos Mendes','1:1 do marco "Checkpoint trimestral 1" registrada')]);
+  REG(p2.marcos[0],-74,'Carlos Mendes',['Já conduzo 1:1s sem roteiro escrito.','ADR-014 aprovado no comitê.','Falta tempo de foco com o volume de incidentes.','Reduzir escopo do ADR 2 e definir horário fixo para 1:1s.'],'Bruno retornou de licença médica e retomou as 1:1s. ADR-014 aprovado. Incidentes consumiram tempo de foco; combinamos horário fixo para 1:1s.','Carlos protege 2 manhãs por semana de Bruno para os ADRs.',false);
+  const p3=P('p3','u3','c1','Em aprovação','Tornar-me Designer de Produto Sênior em 12 meses, liderando a descoberta de uma nova jornada de ponta a ponta.',
+    [['k6','Hoje recebo problemas já definidos; preciso participar da descoberta e conectar design a métricas de negócio.'],['k1','Nas revisões com a diretoria apresento telas em vez de decisões; o feedback do último ciclo apontou isso duas vezes.']],
+    [A('k6','70','Conduzir a descoberta da jornada de renegociação de dívidas com 8 entrevistas e 1 teste de usabilidade','Relatório de descoberta com 3 oportunidades priorizadas e aprovado pelo PM','Acesso à base de clientes via CS','Carlos Mendes',70,0,-3),
+     A('k6','10','Concluir o curso Product Discovery (20h) e aplicar a árvore de oportunidades no squad','Certificado e árvore de oportunidades publicada no quadro do squad','Licença do curso','Camila Rocha',40,0,-3),
+     A('k1','20','Ensaiar 3 apresentações de design review com a gerente comercial como mentora','3 sessões com feedback escrito e nota de clareza ≥ 4/5','Agenda da mentora','Patrícia Alves',100,0,-3)],
+    [H(-8,'Camila Rocha','Rascunho criado'),H(-3,'Camila Rocha','Enviado para aprovação')]);
+  const p4=P('p4','u4','c1','Ativo','Chegar a Executivo de Contas Sênior, responsável por contas estratégicas acima de R$ 1 milhão por ano.',
+    [['k7','Perdi 2 renovações no último semestre por conceder desconto acima da política comercial.'],['k8','Minhas previsões de fechamento erraram 35% no trimestre; quero basear o forecast em dados do CRM.']],
+    [A('k7','70','Conduzir as negociações de renovação das 4 contas-chave do semestre com plano de concessões aprovado previamente','4 renovações fechadas com desconto médio ≤ 8%','Simulação de cenários com o financeiro','Patrícia Alves',60,75,-4,[['Ata de renovação – Conta Alfa','',-30,true],['Oportunidade Conta Beta no CRM','https://crm.exemplo.com.br/opp/88231',-4,false]]),
+     A('k7','10','Concluir o curso online de negociação (8 semanas)','Certificado emitido','Reembolso de curso','Diego Martins',-30,100,-35,[['Certificado de negociação (PDF)','',-35,true]]),
+     A('k8','70','Montar e manter o forecast semanal da minha carteira no dashboard do CRM','Erro de previsão trimestral ≤ 15% e dashboard atualizado toda segunda-feira','Template da Inteligência Comercial','Isabela Freitas',90,60,-2),
+     A('k8','20','Revisar o forecast quinzenalmente com a analista de Inteligência Comercial','8 revisões registradas com os ajustes anotados','—','Isabela Freitas',100,50,-2)],
+    [H(-158,'Diego Martins','Rascunho criado'),H(-156,'Diego Martins','Enviado para aprovação'),H(-155,'Patrícia Alves','PDI aprovado'),H(-72,'Patrícia Alves','1:1 do marco "Checkpoint trimestral 1" registrada e marco validado')]);
+  REG(p4.marcos[0],-72,'Patrícia Alves',['Preparo a negociação com limites de concessão definidos.','Renovação da Conta Alfa com 6% de desconto.','Dados do CRM incompletos em 2 contas.','Isabela apoia a limpeza do CRM até o próximo marco.'],'Renovação da Conta Alfa concluída dentro da política. Forecast ainda com erro de 22%. Curso de negociação concluído.','Diego atualiza dados das contas Beta e Gama no CRM.');
+  const p5=P('p5','u5','c1','Rascunho','Crescer na área.',
+    [['k1','Preciso melhorar.'],['k9','Tenho muitas demandas simultâneas e perco prazos de retorno a clientes, segundo a pesquisa de CSAT do 3º trimestre.']],
+    [A('k1','70','Melhorar comunicação com clientes','','','',30,0,-2)],
+    [H(-2,'Eduarda Nunes','Rascunho criado')]);
+  p5.acoes[0].prazo='';
+  const p6=P('p6','u6','c1','Em revisão','Assumir a Gerência de Logística Regional Sul em até 2 anos.',
+    [['k4','Assumi a coordenação de 9 pessoas há 6 meses, sem formação prévia em liderança.'],['k9','Minha agenda é tomada por urgências operacionais e os projetos de melhoria atrasam há 2 trimestres.'],['k11','A pesquisa de clima apontou baixa frequência de feedback no meu time (nota 5,8 de 10).']],
+    [A('k4','70','Implantar ritual semanal de 15 minutos de prioridades com os 9 líderes de turno','Ritual realizado em 90% das semanas, registrado no quadro compartilhado','—','Rafael Costa',30,100,-10,[['Quadro de prioridades dos turnos','https://quadro.exemplo.com.br/logistica',-10,true]]),
+     A('k4','20','Fazer mentoria mensal com o gerente de operações sobre delegação','5 sessões, cada uma com 1 tarefa delegada formalmente','—','Rafael Costa',50,80,-10),
+     A('k9','70','Bloquear 2 manhãs por semana para o projeto de roteirização e reportar o avanço mensalmente','3 entregas do projeto de roteirização concluídas e relatório mensal enviado','Cobertura do supervisor nas manhãs bloqueadas','Felipe Araújo',40,90,-10),
+     A('k11','10','Concluir o workshop interno de feedback (8h) e aplicar o modelo SCI com todo o time','Workshop concluído e 9 feedbacks registrados','Vaga no workshop','Renata Oliveira',20,100,-14,[['Certificado do workshop','',-40,true]])],
+    [H(-162,'Felipe Araújo','Rascunho criado'),H(-160,'Felipe Araújo','Enviado para aprovação'),H(-159,'Rafael Costa','PDI aprovado'),H(-73,'Rafael Costa','1:1 do marco "Checkpoint trimestral 1" registrada e marco validado'),H(-10,'Felipe Araújo','Revisão solicitada: "Concluí as ações de liderança antes do prazo; proponho incluir uma ação de gestão de orçamento."')]);
+  REG(p6.marcos[0],-73,'Rafael Costa',['Delego a escala dos turnos sem revisar tudo.','Ritual semanal acontecendo há 8 semanas.','Orçamento da área ainda é caixa-preta para mim.','Avaliar incluir gestão de orçamento no PDI.'],'Felipe evoluiu rápido em liderança. Ritual consolidado. Próximo passo: gestão de orçamento.','Rafael compartilha a planilha de orçamento da regional.');
+  const p7=P('p7','u7','c1','Ativo','Ser promovida a Analista de Processos Pleno em 12 meses, conduzindo projetos de melhoria com autonomia.',
+    [['k10','Ainda dependo da coordenação para estruturar análises de causa-raiz.'],['k8','Quero apoiar decisões de melhoria com dados de produtividade em vez de percepções.']],
+    [A('k10','70','Conduzir a análise de causa-raiz das devoluções do CD Campinas usando Ishikawa e 5 porquês','Relatório com 3 causas validadas e plano de ação aprovado pela gerência','Extração de dados de devolução do WMS','Rafael Costa',-15,60,-18),
+     A('k10','20','Acompanhar o coordenador de logística em 2 projetos Kaizen','2 Kaizens com participação registrada e lições aprendidas documentadas','—','Felipe Araújo',50,50,-20),
+     A('k8','10','Concluir o curso de SQL para análise (16h) e criar 1 consulta de produtividade por turno','Certificado e consulta publicada no repositório de BI','Acesso de leitura ao BI','Gabriela Torres',30,70,-7)],
+    [H(-150,'Gabriela Torres','Rascunho criado'),H(-149,'Gabriela Torres','Enviado para aprovação'),H(-147,'Rafael Costa','PDI aprovado'),H(-70,'Rafael Costa','1:1 do marco "Checkpoint trimestral 1" registrada e marco validado')]);
+  REG(p7.marcos[0],-70,'Rafael Costa',['Monto o Ishikawa sozinha.','Primeira versão do diagrama aprovada.','Dados do WMS demoram a chegar.','Pedir acesso direto ao BI.'],'Boa evolução na estruturação. Dependência de TI para extrair dados está atrasando a análise.','Rafael solicita acesso ao BI para Gabriela.');
+  const p8=P('p8','u10','c1','Ativo','Atuar como Business Partner de RH Júnior em 18 meses.',
+    [['k2','Quero sair do operacional de vagas e atuar como parceira dos gestores na definição de perfis.']],
+    [A('k2','70','Conduzir o alinhamento de perfil das 6 próximas vagas de Tecnologia diretamente com os gestores','6 briefings documentados e tempo médio de fechamento ≤ 35 dias','—','Renata Oliveira',75,30,-11),
+     A('k2','20','Participar como ouvinte de 4 reuniões de people review com a BP','4 reuniões com resumo de aprendizados registrado','Convite para as reuniões','Renata Oliveira',25,25,-33)],
+    [H(-120,'Júlia Campos','Rascunho criado'),H(-118,'Júlia Campos','Enviado para aprovação'),H(-117,'Renata Oliveira','PDI aprovado')]);
+  const p9=P('p9','u9','c0','Concluído','Consolidar a atuação como analista responsável pelo forecast nacional.',
+    [['k8','O forecast nacional era montado manualmente e com 3 dias de atraso.'],['k1','Precisava apresentar o forecast ao comitê executivo sem apoio da gerência.']],
+    [A('k8','70','Automatizar o forecast nacional no BI com atualização diária','Dashboard publicado e atraso reduzido de 3 dias para 0','Apoio do time de dados','Patrícia Alves',-300,100,-300),
+     A('k1','70','Apresentar o forecast mensal no comitê executivo por 4 meses seguidos','4 apresentações realizadas com nota média ≥ 4/5','Ensaio com a gerente','Patrícia Alves',-250,100,-250),
+     A('k1','10','Concluir o curso de comunicação executiva (10h)','Certificado emitido','—','Isabela Freitas',-400,100,-400)],
+    [H(-528,'Isabela Freitas','Rascunho criado'),H(-525,'Patrícia Alves','PDI aprovado'),H(-170,'Patrícia Alves','PDI concluído. Registro final imutável.')]);
+  p9.marcos.forEach((m,i)=>REG(m,diff(m.data),'Patrícia Alves',['Evolução consistente.','Entregas no prazo.','Nenhum bloqueio relevante.','Manter o ritmo.'],'Marco '+(i+1)+' realizado conforme planejado.','—'));
+  return{v:1,session:'u1',users,comps,ciclos,pdis:[p1,p2,p3,p4,p5,p6,p7,p8,p9],
+    audit:[{em:addD(-3)+' 09:12',quem:'Renata Oliveira',acao:'Exportou CSV de acompanhamento (todas as áreas)'},{em:addD(-1)+' 16:40',quem:'Renata Oliveira',acao:'Visualizou o PDI de Bruno Lima'}],
+    lgpd:{mascarar:false}};
+}
+
+/* ---------- estado ---------- */
+const KEY='pdi-prototipo-v1';
+let S,W=null,WS=0,WMAX=0,touched=new Set(),tried=new Set(),R='painel';
+const F={area:'',gestor:'',status:'',ciclo:'c1',q:''};
+const CUR='c1';
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));return v&&v.v===1?v:null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const U=id=>S.users.find(u=>u.id===id)||{nome:'—',cargo:'',area:''};
+const K=id=>S.comps.find(c=>c.id===id);
+const CY=id=>S.ciclos.find(c=>c.id===id);
+const ME=()=>U(S.session);
+const role=()=>ME().papel;
+function visible(){const u=ME();if(u.papel==='rh')return S.pdis;if(u.papel==='gestor')return S.pdis.filter(p=>p.gestorId===u.id||p.colabId===u.id);return S.pdis.filter(p=>p.colabId===u.id)}
+const canSee=p=>visible().includes(p);
+const aSt=a=>a.pct>=100?'Concluída':(a.prazo&&a.prazo<TODAY?'Atrasada':(a.pct>0?'Em andamento':'Não iniciada'));
+const running=p=>p.status==='Ativo'||p.status==='Em revisão';
+const prog=p=>avg(p.acoes.map(a=>+a.pct||0));
+const lastUpd=p=>p.acoes.reduce((m,a)=>[a.atual,...a.evs.map(e=>e.data)].reduce((x,y)=>y>x?y:x,m),'0000');
+const stagnant=p=>p.status==='Ativo'&&lastUpd(p)!=='0000'&&diff(lastUpd(p))<-30;
+const lateActs=p=>running(p)?p.acoes.filter(a=>aSt(a)==='Atrasada'):[];
+const nextMarco=p=>p.marcos.filter(m=>!m.reg).sort((a,b)=>a.data<b.data?-1:1)[0];
+function audit(acao){S.audit.unshift({em:stamp(),quem:ME().nome,acao});save()}
+function hist(p,txt){p.hist.unshift({em:stamp(),autor:ME().nome,txt})}
+const stCls=s=>({'Rascunho':'s0','Em aprovação':'s1','Ativo':'s2','Em revisão':'s3','Concluído':'s4','Concluída':'ok','Atrasada':'late'}[s]||'');
+const pill=s=>`<span class="pill ${stCls(s)}">${esc(s)}</span>`;
+const nm=(p,mask)=>mask?'Colaborador '+p.colabId.toUpperCase():U(p.colabId).nome;
+
+/* ---------- validação ---------- */
+function vague(t){t=(t||'').trim();if(!t)return'Descreva a ação.';const w=t.split(/\s+/).length;if(GEN.test(t)&&w<12)return'Ação genérica. Em vez de "melhorar comunicação", diga o que será feito, onde e com que frequência. Ex.: "Apresentar o status do projeto X no comitê mensal, em 10 minutos e 5 slides".';if(w<6)return'Muito curta: descreva o que será feito, onde e para quem (mínimo de 6 palavras).';return''}
+function evidCheck(t){t=(t||'').trim();if(!t)return'Defina o indicador ou evidência que comprova a ação.';if(!MENS.test(t))return'Inclua um critério mensurável: quantidade, percentual, nota, entrega ou artefato verificável.';return''}
+function validate(w){
+  const e={},c=CY(w.cicloId);
+  if(!(w.cargo||'').trim())e.cargo='Informe o cargo atual.';
+  if(!w.area)e.area='Selecione a área.';
+  if(!w.gestorId)e.gestorId='Selecione o gestor responsável.';
+  if(!c)e.cicloId='Selecione o ciclo.';
+  if((w.objetivo||'').trim().length<30)e.objetivo='Descreva o objetivo de carreira com pelo menos 30 caracteres: onde quer chegar e em quanto tempo.';
+  if(!w.comps.length)e.comps='Selecione pelo menos 1 competência.';
+  if(w.comps.length>LIMITE)e.comps='Limite de '+LIMITE+' competências por ciclo.';
+  w.comps.forEach(cp=>{if((cp.just||'').trim().length<30)e['comps.'+cp.id+'.just']='Explique por que esta competência é prioridade agora (mínimo de 30 caracteres), de preferência com um fato ou feedback recebido.';if(!w.acoes.some(a=>a.comp===cp.id))e['acoesde.'+cp.id]='Inclua pelo menos uma ação para esta competência.'});
+  w.acoes.forEach(a=>{const p='acoes.'+a.id+'.';let m=vague(a.desc);if(m)e[p+'desc']=m;m=evidCheck(a.evid);if(m)e[p+'evid']=m;if(!(a.resp||'').trim())e[p+'resp']='Indique o responsável ou mentor.';if(!a.prazo)e[p+'prazo']='Defina o prazo.';else if(c&&(a.prazo<c.inicio||a.prazo>c.fim))e[p+'prazo']='O prazo precisa estar dentro do ciclo ('+fmt(c.inicio)+' a '+fmt(c.fim)+').'});
+  if(w.acoes.length&&!w.acoes.some(a=>a.tipo==='70'))e.mix='Inclua pelo menos uma ação de prática no trabalho (70%): é nela que a competência é exercitada.';
+  if(w.marcos.length<2)e.marcos='Defina pelo menos 2 marcos de revisão no ciclo.';
+  w.marcos.forEach(m=>{if(!m.data)e['marcos.'+m.id+'.data']='Defina a data.';else if(c&&(m.data<c.inicio||m.data>c.fim))e['marcos.'+m.id+'.data']='A data precisa estar dentro do ciclo.';if(!(m.titulo||'').trim())e['marcos.'+m.id+'.titulo']='Dê um nome ao marco.'});
+  return e;
+}
+const stepOf=k=>/^(cargo|area|gestorId|cicloId|objetivo)/.test(k)?0:/^comps/.test(k)?1:/^(acoes|mix)/.test(k)?2:3;
+function sensFields(w){const out=[];const chk=(t,l)=>{if(SENS.test(t||''))out.push(l)};chk(w.objetivo,'Objetivo de carreira');w.comps.forEach(c=>chk(c.just,'Justificativa de '+(K(c.id)?.nome||'')));w.acoes.forEach(a=>{chk(a.desc+' '+a.evid+' '+a.apoio,'Ação "'+(a.desc||'').slice(0,40)+'"')});return out}
+
+/* ---------- UI comum ---------- */
+function toast(t,err){const d=document.createElement('div');d.textContent=t;if(err)d.className='e';$('#toast').appendChild(d);setTimeout(()=>d.remove(),4200)}
+let MH=[];
+function modal(title,body,btns){const ov=$('#ov');MH=btns.map(b=>b.fn||(()=>{}));ov.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt"><h2 id="dlgt">${esc(title)}</h2><div>${body}</div><div class="row end">${btns.map((b,i)=>`<button class="btn ${b.cls||''}" data-act="mb" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;ov.hidden=false;const f=ov.querySelector('textarea,input,select')||ov.querySelector('.btn:last-child');f&&f.focus()}
+function closeM(){const ov=$('#ov');ov.hidden=true;ov.innerHTML=''}
+function confirmImm(title,txt,onOk,label='Confirmar e salvar'){modal(title,`<div class="imm-warn"><b>Registro imutável.</b> ${esc(txt)}</div>`,[{label:'Cancelar',cls:'sec'},{label,fn:onOk}])}
+const emptyArt=`<svg width="72" height="56" viewBox="0 0 72 56" aria-hidden="true"><rect x="4" y="30" width="14" height="22" rx="3" fill="var(--pan)"/><rect x="29" y="18" width="14" height="34" rx="3" fill="var(--pan)"/><rect x="54" y="4" width="14" height="48" rx="3" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"/></svg>`;
+const empty=(t,p,cta='')=>`<div class="empty">${emptyArt}<h3>${esc(t)}</h3><p>${esc(p)}</p>${cta}</div>`;
+const skel=()=>`<div class="sk" style="height:44px;width:40%;margin-bottom:20px"></div><div class="hero"><div class="sk" style="height:280px"></div><div style="display:grid;gap:10px">${'<div class="sk" style="height:64px"></div>'.repeat(4)}</div></div><div class="sk" style="height:220px"></div>`;
+const denied=()=>empty('Acesso restrito','Pelo controle de acesso (LGPD), você só vê os PDIs sob sua responsabilidade. Peça acesso ao RH se precisar.','<a class="btn" href="#painel">Voltar ao painel</a>');
+function errState(err){$('#app').innerHTML=empty('Não foi possível carregar esta tela','Tente novamente. Se o erro persistir, restaure os dados de exemplo no rodapé. Detalhe técnico: '+(err&&err.message||err),'<button class="btn" data-act="retry">Tentar novamente</button>')}
+const fsel=(id,label,val,opts)=>`<div class="fld"><label for="f-${id}">${label}</label><select id="f-${id}" data-f="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
+function filtersHtml(withCiclo){const gs=S.users.filter(u=>u.papel!=='colaborador');const r=role();return`<div class="filters">${withCiclo?fsel('ciclo','Ciclo',F.ciclo,S.ciclos.map(c=>[c.id,c.nome])):''}${r==='rh'?fsel('area','Área',F.area,[['','Todas as áreas'],...AREAS.map(a=>[a,a])])+fsel('gestor','Gestor',F.gestor,[['','Todos os gestores'],...gs.map(g=>[g.id,g.nome])]):''}${fsel('status','Status',F.status,[['','Todos os status'],...STATUS.map(s=>[s,s])])}</div>`}
+const applyF=ps=>ps.filter(p=>(!F.area||p.area===F.area)&&(!F.gestor||p.gestorId===F.gestor)&&(!F.status||p.status===F.status));
+
+/* ---------- painel ---------- */
+function vPainel(){
+  const u=ME(),isC=u.papel==='colaborador';
+  let ps=visible().filter(p=>p.cicloId===CUR&&(!isC||p.colabId===u.id));
+  if(!isC)ps=applyF(ps);
+  if(isC&&!ps.length)return`<div class="pagehead"><div><h1>Olá, ${esc(u.nome.split(' ')[0])}</h1></div></div>`+empty('Você ainda não tem um PDI neste ciclo','Comece pelo objetivo de carreira, escolha até 3 competências e planeje ações no modelo 70-20-10.','<a class="btn" href="#novo">Criar meu PDI</a>');
+  const act=ps.filter(running);
+  const late=act.flatMap(p=>lateActs(p).map(a=>({p,a}))).sort((x,y)=>x.a.prazo<y.a.prazo?-1:1);
+  const mk=ps.filter(p=>p.status!=='Rascunho'&&p.status!=='Concluído').flatMap(p=>p.marcos.filter(m=>!m.reg&&diff(m.data)<=45).map(m=>({p,m}))).sort((x,y)=>x.m.data<y.m.data?-1:1);
+  const pend=ps.filter(p=>p.status==='Em aprovação');
+  const stag=ps.filter(stagnant);
+  const g=avg(act.map(prog));
+  const allA=ps.flatMap(p=>p.acoes);
+  const mix=['70','20','10'].map(t=>[t,allA.length?Math.round(allA.filter(a=>a.tipo===t).length/allA.length*100):0]);
+  const title=isC?'Seu desenvolvimento neste ciclo':(u.papel==='gestor'?'Desenvolvimento da sua equipe':'Desenvolvimento da empresa');
+  const strip=(n,l,h,al)=>`<a class="strip${al&&n?' alert':''}" href="#${h}"><b>${n}</b><span>${l}</span><span class="go">Ver</span></a>`;
+  const myP=isC?ps[0]:null;
+  return`<div class="pagehead"><div><h1>${title}</h1><p class="mut">${esc(CY(CUR).nome)} · ${ps.length} PDI${ps.length===1?'':'s'} no filtro</p></div>${isC?`<a class="btn" href="#pdi-${myP.id}">Abrir meu PDI</a>`:`<a class="btn sec" href="#acompanhamento">Tabela comparativa</a>`}</div>
+  ${isC?'':filtersHtml(false)}
+  ${!ps.length?empty('Nenhum PDI encontrado','Ajuste os filtros de área, gestor ou status para ver resultados.','<button class="btn sec" data-act="clearf">Limpar filtros</button>'):`
+  <div class="hero">
+    <div class="readout"><div><p class="mut">Progresso geral dos PDIs ativos</p><div class="big">${g}<small>%</small></div></div><div><div class="bar"><i style="width:${g}%"></i></div><p class="sm" style="margin-top:8px">${act.length} em execução · média do % de conclusão das ações</p></div></div>
+    <div class="strips">
+      ${strip(late.length,'Ações atrasadas','lista-atrasadas',true)}
+      ${strip(mk.length,'Marcos nos próximos 45 dias ou pendentes','lista-marcos',mk.some(x=>x.m.data<TODAY))}
+      ${isC?strip(myP.status,'Status do seu PDI','pdi-'+myP.id,false):strip(pend.length,u.papel==='gestor'?'PDIs aguardando sua aprovação':'PDIs em aprovação','acompanhamento',false)}
+      ${isC?'':strip(stag.length,'Alertas de estagnação (30+ dias sem atualização)','acompanhamento',true)}
+    </div>
+  </div>
+  <div class="grid2">
+    <section class="panel" id="lista-atrasadas"><h2>Ações atrasadas</h2>${late.length?`<ul class="list">${late.slice(0,8).map(({p,a})=>`<li><a href="#pdi-${p.id}"><b>${esc(a.desc)}</b><span class="sm mut">${isC?'':esc(U(p.colabId).nome)+' · '}venceu em ${fmt(a.prazo)} · <span class="red">${-diff(a.prazo)} dias</span> · ${a.pct}%</span></a></li>`).join('')}</ul>`:'<p class="mut" style="margin-top:10px">Nenhuma ação atrasada. Bom sinal.</p>'}</section>
+    <section class="panel" id="lista-marcos"><h2>Próximos marcos</h2>${mk.length?`<ul class="list">${mk.slice(0,8).map(({p,m})=>`<li><a href="#pdi-${p.id}"><b>${esc(m.titulo)}${isC?'':' · '+esc(U(p.colabId).nome)}</b><span class="sm ${m.data<TODAY?'red':'mut'}">${fmt(m.data)} · ${m.data<TODAY?'1:1 pendente há '+(-diff(m.data))+' dias':'em '+diff(m.data)+' dias'}</span></a></li>`).join('')}</ul>`:'<p class="mut" style="margin-top:10px">Nenhum marco nos próximos 45 dias.</p>'}</section>
+    <section class="panel"><h2>Status dos PDIs</h2><div class="bars">${STATUS.map(s=>{const n=ps.filter(p=>p.status===s).length;return`<div class="brow"><span>${s}</span><div class="bar"><i style="width:${ps.length?n/ps.length*100:0}%"></i></div><em>${n}</em></div>`}).join('')}</div></section>
+    <section class="panel"><h2>Mix 70-20-10 das ações</h2><p class="sm mut">Barra preta: distribuição real. Linha vermelha: referência do modelo.</p><div class="bars">${mix.map(([t,v])=>`<div class="brow"><span>${TIPOS[t].n}</span><div class="bar"><i style="width:${v}%"></i><span class="tgt" style="left:${t}%"></span></div><em>${v}%</em></div>`).join('')}</div></section>
+  </div>
+  ${u.papel==='rh'?`<section class="sect"><h2>Adesão por área</h2>${adesao()}</section>`:''}`}`;
+}
+function adesao(){return`<div class="bars">${AREAS.map(a=>{const cs=S.users.filter(u=>u.papel==='colaborador'&&u.area===a);const ok=cs.filter(u=>S.pdis.some(p=>p.colabId===u.id&&p.cicloId===CUR&&['Ativo','Em revisão','Concluído'].includes(p.status))).length;const el=cs.filter(u=>S.pdis.some(p=>p.colabId===u.id&&p.cicloId===CUR&&['Rascunho','Em aprovação'].includes(p.status))).length;const v=cs.length?Math.round(ok/cs.length*100):0;return`<div class="brow"><span>${a}</span><div class="bar"><i style="width:${v}%"></i></div><em>${v}%</em></div><p class="sm mut" style="margin:-6px 0 4px">${ok} de ${cs.length} com PDI ativo · ${el} em elaboração · ${cs.length-ok-el} sem PDI</p>`}).join('')}</div>`}
+
+/* ---------- acompanhamento ---------- */
+function rows(){const q=F.q.trim().toLowerCase();return applyF(visible().filter(p=>p.cicloId===F.ciclo&&p.colabId!==S.session)).filter(p=>!q||[U(p.colabId).nome,p.cargo,p.area,U(p.gestorId).nome,p.status].join(' ').toLowerCase().includes(q)).sort((a,b)=>(stagnant(b)+lateActs(b).length)-(stagnant(a)+lateActs(a).length))}
+function tbody(){const rs=rows();const c=$('#cnt');if(c)c.textContent=rs.length+' resultado'+(rs.length===1?'':'s');
+  if(!rs.length)return`<tr><td colspan="8"><p class="mut" style="padding:20px 0;text-align:center">Nenhum PDI corresponde à busca e aos filtros.</p></td></tr>`;
+  return rs.map(p=>{const l=lateActs(p).length,st=stagnant(p),nx=nextMarco(p);return`<tr data-act="go" data-h="pdi-${p.id}" tabindex="0"><td><b>${esc(U(p.colabId).nome)}</b><br><span class="sm mut">${esc(p.cargo)}</span></td><td>${esc(p.area)}</td><td>${esc(U(p.gestorId).nome)}</td><td>${pill(p.status)}</td><td><span class="bar"><i style="width:${prog(p)}%"></i></span>${prog(p)}%</td><td>${l?`<span class="red">${l}</span>`:'0'}</td><td>${nx?fmt(nx.data):'—'}</td><td>${st?`<span class="pill late">Estagnado há ${-diff(lastUpd(p))} dias</span>`:(p.status==='Em aprovação'&&p.gestorId===S.session?'<span class="pill s1">Aprovar</span>':'')}</td></tr>`}).join('')}
+function vAcomp(){const r=role();if(r==='colaborador')return denied();
+  return`<div class="pagehead"><div><h1>${r==='rh'?'Acompanhamento de PDIs':'PDIs da minha equipe'}</h1><p class="mut">Busque, compare e exporte. Linhas com atraso ou estagnação aparecem primeiro.</p></div><div class="row"><button class="btn sec" data-act="csv">Exportar CSV</button><button class="btn sec" data-act="pdf">Exportar PDF</button></div></div>
+  <div class="fld" style="max-width:520px"><label for="q">Buscar</label><input id="q" type="search" placeholder="Nome, cargo, área, gestor ou status" value="${esc(F.q)}"></div>
+  ${filtersHtml(true)}
+  ${r==='rh'?`<label class="row sm" style="margin:-6px 0 16px;font-weight:500"><input type="checkbox" id="mask" ${S.lgpd.mascarar?'checked':''}> Mascarar nomes nas exportações (LGPD)</label>`:''}
+  <p class="sm mut" id="cnt"></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Área</th><th>Gestor</th><th>Status</th><th>Progresso</th><th>Atrasadas</th><th>Próximo marco</th><th>Alerta</th></tr></thead><tbody id="tb"></tbody></table></div>
+  ${r==='rh'?`<section class="sect"><h2>Adesão por área</h2>${adesao()}</section>`:''}`}
+
+/* ---------- detalhe ---------- */
+function evLi(p,a,ev,isG){const link=/^https:\/\//.test(ev.url||'');return`<li><input type="checkbox" id="ev-${ev.id}" ${ev.val?'checked':''} ${isG&&running(p)?'':'disabled'} data-ev="${p.id}|${a.id}|${ev.id}" aria-label="Evidência validada pelo gestor">${link?`<a href="${esc(ev.url)}" target="_blank" rel="noopener">${esc(ev.nome)}</a>`:`<span>${esc(ev.nome)}</span>`}<span class="sm mut">${ev.tipo==='link'?'link':'anexo'} · ${fmt(ev.data)}${ev.val?' · validada pelo gestor':' · aguardando validação'}</span></li>`}
+function actCard(p,a,own,isG){const st=aSt(a),canP=own&&running(p);
+  return`<article class="act${st==='Atrasada'&&running(p)?' late':''}"><div class="acth"><span class="tag t${a.tipo}">${TIPOS[a.tipo].s}</span>${pill(st)}</div>
+  <p class="desc">${esc(a.desc||'Ação sem descrição')}</p>
+  <dl class="meta"><div><dt>Indicador / evidência esperada</dt><dd>${esc(a.evid||'—')}</dd></div><div><dt>Apoio necessário</dt><dd>${esc(a.apoio||'—')}</dd></div><div><dt>Responsável / mentor</dt><dd>${esc(a.resp||'—')}</dd></div><div><dt>Prazo</dt><dd class="${st==='Atrasada'?'red':''}">${fmt(a.prazo)}${st==='Atrasada'?' · '+(-diff(a.prazo))+' dias de atraso':''}</dd></div></dl>
+  <div class="prog"><div class="bar"><i class="${a.pct>=100?'ok':''}" style="width:${a.pct}%" id="pb-${a.id}"></i></div><b id="pl-${a.id}">${a.pct}%</b></div>
+  ${canP?`<label class="rng" for="r-${a.id}">Atualizar % de conclusão<input type="range" id="r-${a.id}" min="0" max="100" step="5" value="${a.pct}" data-pct="${p.id}|${a.id}"></label>`:''}
+  <div class="evs"><h4>Checklist de evidências (${a.evs.filter(e=>e.val).length}/${a.evs.length} validadas)</h4>${a.evs.length?`<ul>${a.evs.map(ev=>evLi(p,a,ev,isG)).join('')}</ul>`:'<p class="sm mut" style="margin:6px 0">Nenhuma evidência registrada ainda.</p>'}${canP?`<button class="btn sec sm" data-act="evadd" data-p="${p.id}" data-a="${a.id}">Adicionar evidência</button>`:''}</div></article>`}
+function vPDI(id,log){
+  const p=S.pdis.find(x=>x.id===id);
+  if(!p)return empty('PDI não encontrado','O link pode estar incorreto ou o plano foi removido.','<a class="btn" href="#painel">Voltar ao painel</a>');
+  if(!canSee(p))return denied();
+  const u=ME(),col=U(p.colabId),own=p.colabId===u.id,isG=p.gestorId===u.id,c=CY(p.cicloId),si=STATUS.indexOf(p.status);
+  if(log&&u.papel==='rh'&&!own&&!isG)audit('Visualizou o PDI de '+col.nome);
+  const b=[];
+  if(own&&p.status==='Rascunho'){b.push(`<a class="btn sec" href="#editar-${p.id}">Editar</a>`,`<button class="btn" data-act="send" data-p="${p.id}">Enviar para aprovação</button>`)}
+  if(own&&p.status==='Ativo')b.push(`<button class="btn sec" data-act="reqrev" data-p="${p.id}">Solicitar revisão</button>`);
+  if(isG&&p.status==='Em aprovação')b.push(`<button class="btn sec" data-act="ret" data-p="${p.id}">Devolver com comentários</button>`,`<button class="btn" data-act="approve" data-p="${p.id}">Aprovar PDI</button>`);
+  if(isG&&p.status==='Em revisão')b.push(`<button class="btn sec" data-act="ret" data-p="${p.id}">Reabrir para ajustes</button>`,`<button class="btn sec" data-act="keep" data-p="${p.id}">Manter ativo</button>`,`<button class="btn" data-act="finish" data-p="${p.id}">Concluir PDI</button>`);
+  b.push(`<button class="btn sec" data-act="pdfone" data-p="${p.id}">PDF</button>`);
+  const ms=[...p.marcos].sort((x,y)=>x.data<y.data?-1:1);
+  const revReq=p.status==='Em revisão'?p.hist.find(h=>/^Revisão solicitada/.test(h.txt)):null;
+  return`<p class="sm"><a href="${own?'#painel':'#acompanhamento'}">← Voltar</a></p>
+  <div class="dhead" style="margin-top:10px"><div><h1>${esc(col.nome)}</h1><div class="facts"><span>${esc(p.cargo)}</span><span>${esc(p.area)}</span><span>Gestor: ${esc(U(p.gestorId).nome)}</span><span>${esc(c?c.nome:'')}</span></div><p class="obj"><b>Objetivo de carreira:</b> ${esc(p.objetivo)}</p></div>
+  <div style="text-align:end"><div class="ring">${prog(p)}%</div><p class="sm mut">progresso das ações</p></div></div>
+  <ol class="steps" aria-label="Fluxo do PDI">${STATUS.map((s,i)=>`<li class="${i<si?'done':i===si?'cur':''}" ${i===si?'aria-current="step"':''}>${s}</li>`).join('')}</ol>
+  ${p.devolucao&&p.status==='Rascunho'?`<div class="banner"><b>Devolvido por ${esc(p.devolucao.por)} em ${fmtS(p.devolucao.em)}:</b> ${esc(p.devolucao.txt)}</div>`:''}
+  ${revReq?`<div class="banner info"><b>${esc(revReq.autor)} pediu revisão:</b> ${esc(revReq.txt.replace(/^Revisão solicitada:\s*/,''))}</div>`:''}
+  ${p.status==='Em aprovação'&&isG?`<div class="banner info">Este PDI aguarda sua aprovação. Confira se as ações têm evidências mensuráveis antes de aprovar.</div>`:''}
+  <div class="row" style="margin-top:18px">${b.join('')}</div>
+  <section class="sect"><h2>Competências e ações</h2>${p.comps.map(cp=>{const k=K(cp.id),as=p.acoes.filter(a=>a.comp===cp.id);return`<div class="comp"><div class="comph"><h3>${esc(k?k.nome:'Competência removida do catálogo')}</h3><span class="mut sm">${as.length} ${as.length===1?'ação':'ações'} · ${avg(as.map(a=>a.pct))}% concluído</span></div><p class="just"><b>Por que agora:</b> ${esc(cp.just)}</p><div class="acts">${as.map(a=>actCard(p,a,own,isG)).join('')||'<p class="mut">Nenhuma ação cadastrada.</p>'}</div></div>`}).join('')}</section>
+  <section class="sect"><div class="row sp" style="border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:14px"><h2>Marcos e linha do tempo de 1:1</h2>${isG&&running(p)?`<button class="btn sec sm" data-act="avulso" data-p="${p.id}">Registrar 1:1 avulso</button>`:''}</div>
+  <ol class="tl">${ms.map(m=>{const late=!m.reg&&m.data<TODAY&&running(p),next=!m.reg&&!late&&diff(m.data)<=45;const st=m.reg?(m.reg.validado?'Realizado e validado':'Realizado, aguardando validação'):late?'1:1 pendente':next?'Próximo':'Agendado';
+    return`<li class="${m.reg?'done':late?'late':next?'next':''}"><div class="row sp"><div><b>${esc(m.titulo)}</b> <span class="sm ${late?'red':'mut'}">${fmt(m.data)} · ${st}</span></div>${!m.reg&&isG&&running(p)?`<button class="btn sm" data-act="reg" data-p="${p.id}" data-m="${m.id}">Registrar 1:1</button>`:''}</div>
+    ${m.reg?`<div class="qa">${p.perguntas.map((q,i)=>m.reg.respostas[i]?`<p><b>${esc(q)}</b>${esc(m.reg.respostas[i])}</p>`:'').join('')}<p><b>Ata da 1:1</b>${esc(m.reg.ata)}</p>${m.reg.enc&&m.reg.enc!=='—'?`<p><b>Encaminhamentos</b>${esc(m.reg.enc)}</p>`:''}</div>
+    ${m.adendos.map(a=>`<p class="sm" style="margin:6px 0"><b>Adendo de ${esc(a.por)} em ${fmtS(a.em)}:</b> ${esc(a.txt)}</p>`).join('')}
+    <p class="imm"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Registrado por ${esc(m.reg.por)} em ${fmtS(m.reg.em)} · imutável, correções só por adendo</p>
+    <div class="row" style="margin-top:8px">${(isG||own)&&p.status!=='Concluído'?`<button class="btn sec sm" data-act="adendo" data-p="${p.id}" data-m="${m.id}">Adicionar adendo</button>`:''}${isG&&!m.reg.validado&&running(p)?`<button class="btn sm" data-act="valm" data-p="${p.id}" data-m="${m.id}">Validar marco</button>`:''}</div>`:''}</li>`}).join('')}</ol></section>
+  <section class="sect"><h2>Histórico de alterações</h2><ul class="hist">${p.hist.map(h=>`<li><span class="mut">${fmtS(h.em)}</span><span><b>${esc(h.autor)}</b> · ${esc(h.txt)}</span></li>`).join('')}</ul></section>`}
+
+/* ---------- wizard ---------- */
+const WSTEPS=['Dados do PDI','Competências','Ações 70-20-10','Marcos de revisão','Revisão e envio'];
+const fid=p=>'w-'+p.replace(/\./g,'-');
+const fld=(label,path,control,hint='')=>`<div class="fld"><label for="${fid(path)}">${label}</label>${hint?`<p class="hint" id="h-${fid(path)}">${hint}</p>`:''}${control}<p class="msg" data-m="${path}"></p></div>`;
+const inp=(path,val,type='text',x='')=>`<input id="${fid(path)}" type="${type}" data-w="${path}" value="${esc(val)}" ${x}>`;
+const ta=(path,val,x='')=>`<textarea id="${fid(path)}" data-w="${path}" rows="3" ${x}>${esc(val)}</textarea>`;
+const sel=(path,val,opts)=>`<select id="${fid(path)}" data-w="${path}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const newAct=(comp,tipo)=>({id:uid('a'),comp,tipo,desc:'',evid:'',apoio:'',resp:'',prazo:'',pct:0,atual:TODAY,evs:[]});
+function startWizard(p){const u=ME();W=p?clone(p):{id:uid('p'),colabId:u.id,gestorId:u.gestorId,cicloId:CUR,cargo:u.cargo,area:u.area,objetivo:'',status:'Rascunho',comps:[],acoes:[],marcos:mkMarcos(CY(CUR)),perguntas:[...PERG],hist:[],devolucao:null,_new:true};WS=0;WMAX=p?4:0;touched=new Set();tried=new Set();W._limit=false}
+function mixHtml(as){const n=as.length;return`<div class="bars">${['70','20','10'].map(t=>{const v=n?Math.round(as.filter(a=>a.tipo===t).length/n*100):0;return`<div class="brow"><span>${TIPOS[t].s}</span><div class="bar"><i style="width:${v}%"></i><span class="tgt" style="left:${t}%"></span></div><em>${v}%</em></div>`}).join('')}</div>`}
+function vWizard(){
+  const e=validate(W),stepErr=i=>Object.keys(e).some(k=>stepOf(k)===i);
+  const gs=S.users.filter(u=>u.papel!=='colaborador');
+  let body='';
+  if(WS===0){body=`<p class="mut" style="margin-bottom:18px">Colaborador: <b>${esc(U(W.colabId).nome)}</b></p>
+    <div class="aed" style="border:0;padding:0"><div class="g2">${fld('Cargo atual','cargo',inp('cargo',W.cargo))}${fld('Área','area',sel('area',W.area,[['','Selecione'],...AREAS.map(a=>[a,a])]))}${fld('Gestor responsável','gestorId',sel('gestorId',W.gestorId||'',[['','Selecione'],...gs.map(g=>[g.id,g.nome+' · '+g.cargo])]))}${fld('Ciclo','cicloId',sel('cicloId',W.cicloId,S.ciclos.filter(c=>c.fim>=TODAY).map(c=>[c.id,c.nome])))}</div></div>
+    ${fld('Objetivo de carreira','objetivo',ta('objetivo',W.objetivo,'rows="4"'),'Onde você quer chegar e em quanto tempo. Ex.: "Tornar-me Analista de Dados Sênior em 18 meses, liderando análises de ponta a ponta para a área Comercial."')}`}
+  if(WS===1){const act=S.comps.filter(c=>c.ativa||W.comps.some(x=>x.id===c.id));const cats=[...new Set(act.map(c=>c.cat))];
+    body=`<div class="row sp"><p class="mut" style="max-width:60ch">Escolha no máximo ${LIMITE} competências. Foco gera progresso visível; mais que isso dilui o esforço do ciclo.</p><span class="counter">${W.comps.length} de ${LIMITE}</span></div>
+    ${W._limit?`<div class="warnbox" role="alert">Limite de ${LIMITE} competências por ciclo atingido. Remova uma antes de incluir outra.</div>`:''}<p class="msg" data-m="comps"></p>
+    ${cats.map(cat=>`<h4 style="margin-top:14px">${esc(cat)}</h4><div class="chips">${act.filter(c=>c.cat===cat).map(c=>`<button class="chip" aria-pressed="${W.comps.some(x=>x.id===c.id)}" data-act="wcomp" data-id="${c.id}" title="${esc(c.desc)}">${esc(c.nome)}</button>`).join('')}</div>`).join('')}
+    ${W.comps.map(cp=>fld('Por que priorizar '+esc(K(cp.id)?.nome||''),'comps.'+cp.id+'.just',ta('comps.'+cp.id+'.just',cp.just),'Use um fato: um feedback, um resultado, uma mudança de papel.')).join('')}`}
+  if(WS===2){body=`<details class="panel" style="margin-bottom:18px"><summary>Como escrever ações concretas</summary><p>Cada ação precisa de uma descrição observável e de um critério de evidência. Distribua entre prática no trabalho (70), troca e mentoria (20) e estudo formal (10).</p><div class="ex"><div class="bad"><b>Evite</b><br>Melhorar comunicação.<br>Evidência: "ficar melhor".</div><div class="good"><b>Prefira</b><br>Apresentar o status do projeto X no comitê mensal, em 10 minutos e 5 slides.<br>Evidência: 3 apresentações com nota ≥ 4/5.</div></div></details>
+    <div class="panel" style="margin-bottom:18px"><h3>Distribuição atual</h3>${mixHtml(W.acoes)}<p class="msg" data-m="mix"></p></div>
+    ${W.comps.length?W.comps.map(cp=>{const as=W.acoes.filter(a=>a.comp===cp.id);return`<div class="cblock"><h3>${esc(K(cp.id)?.nome||'')}</h3><p class="msg" data-m="acoesde.${cp.id}"></p>
+      ${as.map((a,i)=>{const P='acoes.'+a.id+'.';return`<div class="aed"><div class="row sp" style="margin-bottom:12px"><b>Ação ${i+1}</b><button class="btn sec sm" data-act="wdel" data-id="${a.id}">Remover</button></div>
+      ${fld('Tipo (70-20-10)',P+'tipo',sel(P+'tipo',a.tipo,Object.entries(TIPOS).map(([k,v])=>[k,v.s+' · '+v.ex])))}
+      ${fld('Descrição observável',P+'desc',ta(P+'desc',a.desc),'O que será feito, onde, com quem e com que frequência.')}
+      ${fld('Indicador / evidência',P+'evid',ta(P+'evid',a.evid,'rows="2"'),'Como você vai provar: número, nota, entrega, link ou documento.')}
+      <div class="g2">${fld('Apoio necessário',P+'apoio',inp(P+'apoio',a.apoio))}${fld('Responsável / mentor',P+'resp',inp(P+'resp',a.resp,'text','list="dl-users"'))}${fld('Prazo',P+'prazo',inp(P+'prazo',a.prazo,'date'))}</div></div>`}).join('')}
+      <button class="btn sec" data-act="wadd" data-c="${cp.id}">Adicionar ação</button></div>`}).join(''):empty('Nenhuma competência selecionada','Volte à etapa anterior e escolha até 3 competências.','<button class="btn" data-act="wstep" data-s="1">Escolher competências</button>')}
+    <datalist id="dl-users">${S.users.map(u=>`<option value="${esc(u.nome)}">`).join('')}</datalist>`}
+  if(WS===3){body=`<p class="mut" style="margin-bottom:16px">Sugerimos checkpoints trimestrais. Em cada marco, você e o gestor respondem às perguntas de reflexão e registram a ata da 1:1.</p><p class="msg" data-m="marcos"></p>
+    ${W.marcos.map(m=>`<div class="aed"><div class="g2">${fld('Nome do marco','marcos.'+m.id+'.titulo',inp('marcos.'+m.id+'.titulo',m.titulo,'text',m.reg?'disabled':''))}${fld('Data','marcos.'+m.id+'.data',inp('marcos.'+m.id+'.data',m.data,'date',m.reg?'disabled':''))}</div>${m.reg?'<p class="imm">Marco já registrado: não pode ser alterado.</p>':`<button class="btn sec sm" data-act="mdel" data-id="${m.id}">Remover marco</button>`}</div>`).join('')}
+    <button class="btn sec" data-act="madd">Adicionar marco</button>
+    <h3 style="margin:28px 0 12px">Perguntas de reflexão</h3>${W.perguntas.map((q,i)=>fld('Pergunta '+(i+1),'perg.'+i,inp('perg.'+i,q))).join('')}`}
+  if(WS===4){const ks=Object.keys(e);
+    body=`${ks.length?`<div class="warnbox" role="alert"><b>${ks.length} pendência${ks.length>1?'s':''} antes de enviar:</b><ul class="errs">${ks.map(k=>`<li><button data-act="wstep" data-s="${stepOf(k)}">${esc(WSTEPS[stepOf(k)])}: ${esc(e[k])}</button></li>`).join('')}</ul></div>`:'<div class="banner info" style="margin:0 0 16px"><b>Tudo certo.</b> O PDI atende às regras de validação e pode ser enviado ao gestor.</div>'}
+    <div class="panel"><h3>${esc(U(W.colabId).nome)} · ${esc(W.cargo)}</h3><p class="sm mut">${esc(W.area)} · Gestor: ${esc(U(W.gestorId).nome)} · ${esc(CY(W.cicloId)?.nome||'')}</p><p style="margin-top:10px">${esc(W.objetivo)}</p>
+    ${W.comps.map(cp=>`<h4 style="margin-top:16px">${esc(K(cp.id)?.nome||'')}</h4><ul>${W.acoes.filter(a=>a.comp===cp.id).map(a=>`<li><span class="tag t${a.tipo}">${a.tipo}</span> ${esc(a.desc||'(sem descrição)')} · <span class="mut">${fmt(a.prazo)}</span></li>`).join('')}</ul>`).join('')}
+    <h4 style="margin-top:16px">Marcos</h4><p>${W.marcos.map(m=>esc(m.titulo)+' ('+fmt(m.data)+')').join(' · ')}</p></div>`}
+  return`<p class="sm"><a href="${W._new?'#painel':'#pdi-'+W.id}">← Cancelar e voltar</a></p><h1 style="margin-top:10px">${W._new?'Novo PDI':'Editar PDI'}</h1>
+  <ol class="wsteps" aria-label="Etapas">${WSTEPS.map((s,i)=>`<li><button data-act="wstep" data-s="${i}" ${i===WS?'aria-current="step"':''} class="${tried.has(i)&&stepErr(i)?'err':''}" ${i>WMAX?'disabled':''}>${i+1}. ${s}</button></li>`).join('')}</ol>
+  <div class="wbody"><div class="warnbox" id="sens"></div>${body}</div>
+  <div class="wfoot"><div class="row">${WS>0?'<button class="btn sec" data-act="wprev">Voltar</button>':''}<button class="btn sec" data-act="wsave">Salvar rascunho</button></div><div>${WS<4?'<button class="btn" data-act="wnext">Próximo</button>':`<button class="btn" data-act="wsubmit" ${Object.keys(e).length?'disabled':''}>Enviar para aprovação</button>`}</div></div>`}
+function refreshMsgs(){if(!W)return;const e=validate(W);document.querySelectorAll('[data-m]').forEach(el=>{const k=el.dataset.m,show=touched.has(k)||tried.has(stepOf(k));const m=show?(e[k]||''):'';el.textContent=m;const ctl=document.getElementById(fid(k));if(ctl){ctl.setAttribute('aria-invalid',m?'true':'false')}});
+  const s=sensFields(W),sb=$('#sens');if(sb)sb.textContent=s.length?'Atenção à LGPD: parece haver dados sensíveis (saúde, religião, etc.) em: '+s.join('; ')+'. Registre apenas fatos sobre desenvolvimento profissional.':''}
+function setW(path,val){const [a,b,c]=path.split('.');if(a==='acoes'){const x=W.acoes.find(z=>z.id===b);if(x)x[c]=val}else if(a==='comps'){const x=W.comps.find(z=>z.id===b);if(x)x.just=val}else if(a==='marcos'){const x=W.marcos.find(z=>z.id===b);if(x)x[c]=val}else if(a==='perg'){W.perguntas[+b]=val}else W[a]=val}
+function commitW(status,msg){const isNew=!S.pdis.some(p=>p.id===W.id);const p=clone(W);delete p._new;delete p._limit;p.status=status;if(status==='Em aprovação')p.devolucao=null;
+  p.hist=p.hist||[];hist(p,isNew&&status==='Rascunho'?'Rascunho criado':msg);if(isNew&&status!=='Rascunho')p.hist.push({em:stamp(),autor:ME().nome,txt:'Rascunho criado'});
+  if(isNew)S.pdis.push(p);else S.pdis[S.pdis.findIndex(x=>x.id===p.id)]=p;save();W=null;return p}
+
+/* ---------- competências (RH) ---------- */
+function vComps(){if(role()!=='rh')return denied();
+  return`<div class="pagehead"><div><h1>Catálogo de competências</h1><p class="mut">As competências ativas aparecem no assistente de cadastro. Limite por ciclo: ${LIMITE} por colaborador.</p></div></div>
+  <div class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div class="scroll"><table class="stack"><thead><tr><th>Competência</th><th>Categoria</th><th>Em uso</th><th>Situação</th></tr></thead><tbody>${S.comps.map(c=>{const n=S.pdis.filter(p=>p.cicloId===CUR&&p.comps.some(x=>x.id===c.id)).length;return`<tr><td><b>${esc(c.nome)}</b><br><span class="sm mut">${esc(c.desc)}</span></td><td>${esc(c.cat)}</td><td>${n} PDI${n===1?'':'s'}</td><td><button class="btn sm ${c.ativa?'sec':''}" data-act="ktog" data-id="${c.id}" aria-pressed="${c.ativa}">${c.ativa?'Ativa · desativar':'Inativa · ativar'}</button></td></tr>`}).join('')}</tbody></table></div>
+  <form class="panel" id="kform" style="align-self:start"><h2 style="margin-bottom:14px">Nova competência</h2><div class="fld"><label for="nk-nome">Nome</label><input id="nk-nome" maxlength="80"></div><div class="fld"><label for="nk-cat">Categoria</label><select id="nk-cat">${['Comportamental','Técnica','Liderança','Negócio'].map(c=>`<option>${c}</option>`).join('')}</select></div><div class="fld"><label for="nk-desc">Descrição observável</label><textarea id="nk-desc" rows="3" maxlength="240"></textarea></div><p class="msg" id="nk-msg"></p><button class="btn" type="submit">Adicionar ao catálogo</button></form></div>`}
+
+/* ---------- LGPD (RH) ---------- */
+function scanSens(){const out=[];S.pdis.forEach(p=>{const n=U(p.colabId).nome;const chk=(t,l)=>{const m=(t||'').match(SENS);if(m)out.push({p,l,termo:m[0]})};chk(p.objetivo,'Objetivo');p.comps.forEach(c=>chk(c.just,'Justificativa'));p.acoes.forEach(a=>chk([a.desc,a.evid,a.apoio].join(' '),'Ação'));p.marcos.forEach(m=>{if(m.reg)chk([m.reg.ata,m.reg.enc,...m.reg.respostas].join(' '),'Ata de 1:1 · '+m.titulo);m.adendos.forEach(a=>chk(a.txt,'Adendo · '+m.titulo))})});return out}
+function vLGPD(){if(role()!=='rh')return denied();const f=scanSens();
+  const M=[['PDI próprio','Lê e edita o rascunho','Lê a equipe, aprova e devolve','Lê todos (acesso registrado)'],['Ações e progresso','Atualiza % e evidências','Lê e valida evidências','Lê'],['Atas de 1:1','Lê e adiciona adendo','Cria (imutável) e valida marco','Lê (acesso registrado)'],['Catálogo de competências','Lê','Lê','Cria e ativa/desativa'],['Exportações CSV/PDF','Somente o próprio PDI','Somente a equipe','Todas, com mascaramento opcional']];
+  return`<div class="pagehead"><div><h1>Conformidade LGPD</h1><p class="mut">Minimização de dados, controle de acesso por papel e trilha de auditoria.</p></div></div>
+  <div class="grid2"><section class="panel"><h2>Varredura de dados sensíveis</h2><p class="sm mut" style="margin:6px 0 12px">Termos que indicam dado pessoal sensível (art. 5º, II): saúde, religião, filiação, origem racial, biometria.</p>${f.length?`<ul class="list">${f.map(x=>`<li><a href="#pdi-${x.p.id}"><b class="red">"${esc(x.termo)}" em ${esc(x.l)}</b><span class="sm mut">PDI de ${esc(U(x.p.colabId).nome)} · revise com o gestor e registre um adendo de correção</span></a></li>`).join('')}</ul>`:'<p>Nenhum termo sensível encontrado.</p>'}</section>
+  <section class="panel"><h2>Minimização</h2><p style="margin-top:8px"><b>Coletamos:</b> nome, cargo, área, gestor, ciclo, objetivo, competências, ações, evidências profissionais e atas de 1:1.</p><p style="margin-top:8px"><b>Não coletamos:</b> CPF, data de nascimento, endereço, dados de saúde, avaliações salariais ou qualquer dado sensível.</p><p style="margin-top:8px"><b>Retenção sugerida:</b> PDIs concluídos ficam 5 anos e depois são anonimizados.</p><label class="row" style="margin-top:14px;font-weight:500"><input type="checkbox" id="mask" ${S.lgpd.mascarar?'checked':''}> Mascarar nomes nas exportações</label></section></div>
+  <section class="sect"><h2>Matriz de acesso por papel</h2><div class="scroll"><table class="stack"><thead><tr><th>Recurso</th><th>Colaborador</th><th>Gestor</th><th>RH / T&amp;D</th></tr></thead><tbody>${M.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<td><b>${esc(c)}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+  <section class="sect"><h2>Registro de acessos e exportações</h2>${S.audit.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Pessoa</th><th>Ação</th></tr></thead><tbody>${S.audit.slice(0,40).map(a=>`<tr><td>${fmtS(a.em)}</td><td>${esc(a.quem)}</td><td>${esc(a.acao)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Nenhum acesso registrado.</p>'}</section>`}
+
+/* ---------- roteamento ---------- */
+function navHtml(){const r=role(),h=R.split('-')[0];const L=[['painel','Painel']];
+  if(r==='colaborador'){const mine=S.pdis.find(p=>p.colabId===S.session&&p.cicloId===CUR);L.push([mine?'pdi-'+mine.id:'novo','Meu PDI'])}
+  if(r!=='colaborador')L.push(['acompanhamento',r==='rh'?'Acompanhamento':'Minha equipe']);
+  if(r==='rh')L.push(['competencias','Competências'],['lgpd','LGPD']);
+  return L.map(([k,l])=>`<a href="#${k}" ${k.split('-')[0]===h||(h==='editar'&&k.startsWith('pdi'))?'aria-current="page"':''}>${l}</a>`).join('')}
+function render(log){
+  $('#nav').innerHTML=navHtml();
+  const [v,...rest]=R.split('-'),id=rest.join('-');let html;
+  if(v==='painel'||v==='lista')html=vPainel();
+  else if(v==='acompanhamento')html=vAcomp();
+  else if(v==='pdi')html=vPDI(id,log);
+  else if(v==='novo'){const mine=S.pdis.find(p=>p.colabId===S.session&&p.cicloId===CUR);if(role()!=='colaborador'&&!mine&&role()!=='gestor')html=denied();else if(mine){location.replace('#pdi-'+mine.id);return}else{if(!W||!W._new||W.colabId!==S.session)startWizard(null);html=vWizard()}}
+  else if(v==='editar'){const p=S.pdis.find(x=>x.id===id);if(!p)html=empty('PDI não encontrado','O link pode estar incorreto.','<a class="btn" href="#painel">Voltar</a>');else if(p.colabId!==S.session)html=denied();else if(p.status!=='Rascunho')html=empty('Este PDI não pode ser editado agora','Só é possível editar PDIs em rascunho. Para ajustar um PDI ativo, use "Solicitar revisão" na página do PDI.',`<a class="btn" href="#pdi-${p.id}">Abrir PDI</a>`);else{if(!W||W.id!==p.id)startWizard(p);html=vWizard()}}
+  else if(v==='competencias')html=vComps();
+  else if(v==='lgpd')html=vLGPD();
+  else html=empty('Página não encontrada','Use o menu para navegar.','<a class="btn" href="#painel">Ir ao painel</a>');
+  $('#app').innerHTML=html;
+  if(v==='acompanhamento'&&$('#tb'))$('#tb').innerHTML=tbody();
+  if(W&&(v==='novo'||v==='editar'))refreshMsgs();
+  if(v==='lista'){const el=document.getElementById(R);el&&el.scrollIntoView()}
+}
+function rerender(){try{render(false)}catch(e){console.error(e);errState(e)}}
+let rt;
+function route(){R=location.hash.slice(1)||'painel';if(!/^(novo|editar)/.test(R)&&W&&!W._new)W=null;closeM();$('#app').innerHTML=skel();clearTimeout(rt);rt=setTimeout(()=>{try{render(true);window.scrollTo(0,0);if(R.startsWith('lista')){const el=document.getElementById(R);el&&el.scrollIntoView()}}catch(e){console.error(e);errState(e)}},220)}
+function personaHtml(){const g={colaborador:'Colaborador',gestor:'Gestor / Liderança',rh:'RH / T&D'};return Object.entries(g).map(([k,l])=>`<optgroup label="${esc(l)}">${S.users.filter(u=>u.papel===k).map(u=>`<option value="${u.id}"${u.id===S.session?' selected':''}>${esc(u.nome)}</option>`).join('')}</optgroup>`).join('')}
+
+/* ---------- exportação ---------- */
+let DL=null;
+try{window.claude?.use?.('downloads')?.then(v=>{DL=v}).catch(()=>{})}catch(e){}
+const JSPDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',AUTOT='https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
+function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Falha ao carregar '+src));document.head.appendChild(s)})}
+async function jsPDFlib(){if(!window.jspdf){await loadJs(JSPDF);await loadJs(AUTOT)}return window.jspdf.jsPDF}
+const COLS=['Colaborador','Cargo','Área','Gestor','Ciclo','Status','Progresso (%)','Ações','Atrasadas','Próximo marco','Última atualização','Alerta'];
+const rowVals=(p,mask)=>[nm(p,mask),p.cargo,p.area,U(p.gestorId).nome,CY(p.cicloId)?.nome||'',p.status,prog(p),p.acoes.length,lateActs(p).length,nextMarco(p)?fmt(nextMarco(p).data):'',lastUpd(p)==='0000'?'':fmt(lastUpd(p)),stagnant(p)?'Estagnado':''];
+async function deliver(filename,data,fallbackText){
+  if(DL){try{await DL.save({filename,data});toast('Arquivo pronto: '+filename);return true}catch(e){if(e&&e.code==='declined'){toast('Download cancelado.');return false}}}
+  if(!window.claude){try{const blob=data instanceof Blob?data:new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Arquivo pronto: '+filename);return true}catch(e){}}
+  if(fallbackText!=null){modal('Copie o CSV',`<p class="sm mut" style="margin-bottom:8px">O download não está disponível nesta visualização. Copie o conteúdo e cole em uma planilha.</p><textarea id="csvout" rows="10" readonly>${esc(fallbackText)}</textarea>`,[{label:'Fechar',cls:'sec'},{label:'Copiar',fn:()=>{navigator.clipboard?.writeText(fallbackText).then(()=>toast('CSV copiado.'),()=>{$('#csvout').select();toast('Selecione e copie com Ctrl+C.',true)});return false}}])}
+  else toast('O download não está disponível nesta visualização.',true);return false}
+async function exportCSV(){const mask=role()==='rh'&&S.lgpd.mascarar;const rs=rows();if(!rs.length){toast('Nada para exportar com os filtros atuais.',true);return}
+  const q=v=>{v=String(v);return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv='﻿'+[COLS,...rs.map(p=>rowVals(p,mask))].map(r=>r.map(q).join(';')).join('\r\n');
+  audit('Exportou CSV de acompanhamento ('+rs.length+' PDIs'+(mask?', nomes mascarados':'')+')');
+  await deliver('pdi-acompanhamento-'+TODAY+'.csv',csv,csv)}
+async function exportPDF(list,one){const mask=role()==='rh'&&S.lgpd.mascarar&&!one;toast('Gerando PDF…');
+  let J;try{J=await jsPDFlib()}catch(e){toast('Não foi possível carregar o gerador de PDF. Verifique a conexão e tente de novo.',true);return}
+  const doc=new J({orientation:one?'portrait':'landscape'});const W0=doc.internal.pageSize.getWidth();
+  doc.setFontSize(16);doc.text(one?'PDI · '+U(one.colabId).nome:'Relatório de acompanhamento de PDI',14,18);doc.setFontSize(9);doc.setTextColor(90);doc.text('Gerado em '+new Date().toLocaleString('pt-BR')+' por '+ME().nome+(mask?' · nomes mascarados (LGPD)':''),14,24);doc.setTextColor(0);
+  if(one){const p=one;let y=32;doc.setFontSize(10);const lines=doc.splitTextToSize('Cargo: '+p.cargo+' · Área: '+p.area+' · Gestor: '+U(p.gestorId).nome+' · '+(CY(p.cicloId)?.nome||'')+' · Status: '+p.status+' · Progresso: '+prog(p)+'%',W0-28);doc.text(lines,14,y);y+=lines.length*5+2;const ob=doc.splitTextToSize('Objetivo: '+p.objetivo,W0-28);doc.text(ob,14,y);y+=ob.length*5+4;
+    doc.autoTable({startY:y,head:[['Competência','Tipo','Ação','Evidência','Responsável','Prazo','%','Status']],body:p.acoes.map(a=>[K(a.comp)?.nome||'',a.tipo,a.desc,a.evid,a.resp,fmt(a.prazo),a.pct,aSt(a)]),styles:{fontSize:8},headStyles:{fillColor:[17,20,23]}});
+    doc.autoTable({startY:doc.lastAutoTable.finalY+8,head:[['Marco','Data','Situação','Ata']],body:p.marcos.map(m=>[m.titulo,fmt(m.data),m.reg?(m.reg.validado?'Validado':'Registrado'):'Pendente',m.reg?m.reg.ata:'']),styles:{fontSize:8},headStyles:{fillColor:[17,20,23]}})}
+  else doc.autoTable({startY:30,head:[COLS],body:list.map(p=>rowVals(p,mask)),styles:{fontSize:8},headStyles:{fillColor:[17,20,23]}});
+  audit('Exportou PDF '+(one?'do PDI de '+U(one.colabId).nome:'de acompanhamento ('+list.length+' PDIs)'));
+  await deliver(one?'pdi-'+U(one.colabId).nome.split(' ')[0].toLowerCase()+'-'+TODAY+'.pdf':'pdi-acompanhamento-'+TODAY+'.pdf',doc.output('blob'),null)}
+
+/* ---------- ações ---------- */
+const P_=id=>S.pdis.find(p=>p.id===id);
+const txtModal=(title,label,hint,min,onOk,btn='Salvar',imm)=>modal(title,`${imm?`<div class="imm-warn" style="margin-bottom:14px"><b>Registro imutável.</b> ${esc(imm)}</div>`:''}<div class="fld"><label for="mt">${esc(label)}</label>${hint?`<p class="hint">${esc(hint)}</p>`:''}<textarea id="mt" rows="4"></textarea><p class="msg" id="mtm"></p></div>`,[{label:'Cancelar',cls:'sec'},{label:btn,fn:()=>{const v=$('#mt').value.trim();if(v.length<min){$('#mtm').textContent='Escreva pelo menos '+min+' caracteres.';return false}if(SENS.test(v)){$('#mtm').textContent='Remova dados sensíveis (ex.: saúde ou religião). Registre apenas fatos sobre desenvolvimento profissional.';return false}onOk(v)}}]);
+function regModal(p,m){modal('Registrar 1:1 · '+m.titulo,`<p class="sm mut" style="margin-bottom:12px">${esc(U(p.colabId).nome)} · ${fmt(m.data)}</p>${p.perguntas.map((q,i)=>`<div class="fld"><label for="rq${i}">${esc(q)}</label><textarea id="rq${i}" rows="2"></textarea></div>`).join('')}<div class="fld"><label for="rata">Ata da 1:1</label><p class="hint">Fatos, evidências observadas e decisões. Sem dados sensíveis.</p><textarea id="rata" rows="4"></textarea></div><div class="fld"><label for="renc">Encaminhamentos</label><textarea id="renc" rows="2"></textarea></div><label class="row" style="font-weight:500"><input type="checkbox" id="rval" checked> Validar este marco</label><p class="msg" id="rmsg"></p>`,
+  [{label:'Cancelar',cls:'sec'},{label:'Revisar e salvar',fn:()=>{const resp=p.perguntas.map((q,i)=>$('#rq'+i).value.trim());const ata=$('#rata').value.trim(),enc=$('#renc').value.trim(),val=$('#rval').checked;
+    if(ata.length<20){$('#rmsg').textContent='A ata precisa ter pelo menos 20 caracteres.';return false}
+    if(SENS.test([ata,enc,...resp].join(' '))){$('#rmsg').textContent='Há termos que indicam dados sensíveis (ex.: saúde). Pela LGPD, registre apenas fatos sobre desenvolvimento profissional.';return false}
+    confirmImm('Salvar ata da 1:1?','Depois de salva, a ata não pode ser editada nem excluída. Correções entram como adendo, com nome e data.',()=>{m.reg={em:stamp(),por:ME().nome,respostas:resp,ata,enc,validado:val};hist(p,'1:1 do marco "'+m.titulo+'" registrada'+(val?' e marco validado':''));save();toast('Ata registrada.');rerender()});return false}}])}
+const ACT={
+  go:d=>{location.hash=d.h},
+  retry:()=>route(),
+  clearf:()=>{F.area=F.gestor=F.status='';rerender()},
+  reset:()=>modal('Restaurar dados de exemplo?','<p>Todas as alterações feitas neste navegador serão descartadas.</p>',[{label:'Cancelar',cls:'sec'},{label:'Restaurar',cls:'danger',fn:()=>{const s=S.session;S=seed();S.session=s;W=null;save();toast('Dados de exemplo restaurados.');route()}}]),
+  mb:d=>{const fn=MH[+d.i];if(!fn||fn()!==false)closeM()},
+  csv:()=>exportCSV(),pdf:()=>exportPDF(rows()),pdfone:d=>exportPDF(null,P_(d.p)),
+  send:d=>{const p=P_(d.p);const e=validate(p);if(Object.keys(e).length){toast('Há '+Object.keys(e).length+' pendências. Abrimos o assistente para você corrigir.',true);startWizard(p);tried.add(0);tried.add(1);tried.add(2);tried.add(3);WS=4;location.hash='editar-'+p.id;return}
+    confirmImm('Enviar para aprovação?','Esta versão fica registrada no histórico com data e autor e não poderá ser editada até o gestor aprovar ou devolver.',()=>{p.status='Em aprovação';p.devolucao=null;hist(p,'Enviado para aprovação');save();toast('PDI enviado ao gestor.');rerender()},'Enviar')},
+  approve:d=>{const p=P_(d.p);modal('Aprovar PDI?',`<div class="imm-warn" style="margin-bottom:14px"><b>Registro imutável.</b> A aprovação fica no histórico com seu nome e data. Ajustes futuros passam por revisão.</div><div class="fld"><label for="mt">Comentário (opcional)</label><textarea id="mt" rows="3"></textarea></div>`,[{label:'Cancelar',cls:'sec'},{label:'Aprovar',fn:()=>{const v=$('#mt').value.trim();p.status='Ativo';hist(p,'PDI aprovado'+(v?'. Comentário: "'+v+'"':''));save();toast('PDI aprovado e ativo.');rerender()}}])},
+  ret:d=>{const p=P_(d.p);txtModal(p.status==='Em revisão'?'Reabrir para ajustes':'Devolver PDI','O que precisa ser ajustado?','Seja específico: cite a ação e o que falta (ex.: critério de evidência mensurável).',15,v=>{p.status='Rascunho';p.devolucao={por:ME().nome,em:stamp(),txt:v};hist(p,'Devolvido para ajustes: "'+v+'"');save();toast('PDI devolvido ao colaborador.');rerender()},'Devolver')},
+  reqrev:d=>{const p=P_(d.p);txtModal('Solicitar revisão','Por que revisar o PDI agora?','Ex.: concluí ações antes do prazo, mudei de papel, uma ação deixou de fazer sentido.',15,v=>{p.status='Em revisão';hist(p,'Revisão solicitada: "'+v+'"');save();toast('Revisão solicitada ao gestor.');rerender()},'Solicitar')},
+  keep:d=>{const p=P_(d.p);p.status='Ativo';hist(p,'Revisão concluída: PDI mantido ativo sem alterações');save();toast('PDI mantido ativo.');rerender()},
+  finish:d=>{const p=P_(d.p);confirmImm('Concluir este PDI?','O PDI concluído vira registro final do ciclo: ações, evidências e atas não podem mais ser alteradas.',()=>{p.status='Concluído';hist(p,'PDI concluído com '+prog(p)+'% de progresso. Registro final imutável.');save();toast('PDI concluído.');rerender()},'Concluir')},
+  reg:d=>{const p=P_(d.p);regModal(p,p.marcos.find(m=>m.id===d.m))},
+  avulso:d=>{const p=P_(d.p);const m={id:uid('m'),titulo:'1:1 de acompanhamento',data:TODAY,reg:null,adendos:[],avulso:true};regModal(p,m);
+    /* adiciona o marco só quando a ata for salva */ const watch=setInterval(()=>{if(m.reg){if(!p.marcos.includes(m)){p.marcos.push(m);save();rerender()}clearInterval(watch)}else if($('#ov').hidden)clearInterval(watch)},300)},
+  adendo:d=>{const p=P_(d.p),m=p.marcos.find(x=>x.id===d.m);txtModal('Adicionar adendo','Adendo à ata de '+m.titulo,'O texto original continua visível. O adendo registra seu nome e a data.',10,v=>{m.adendos.push({por:ME().nome,em:stamp(),txt:v});hist(p,'Adendo incluído na ata de "'+m.titulo+'"');save();toast('Adendo registrado.');rerender()},'Salvar adendo','O adendo não poderá ser editado depois de salvo.')},
+  valm:d=>{const p=P_(d.p),m=p.marcos.find(x=>x.id===d.m);m.reg.validado=true;hist(p,'Marco "'+m.titulo+'" validado');save();toast('Marco validado.');rerender()},
+  evadd:d=>{const p=P_(d.p),a=p.acoes.find(x=>x.id===d.a);modal('Adicionar evidência',`<p class="sm mut" style="margin-bottom:12px">${esc(a.desc)}</p><div class="fld"><label for="et">Tipo</label><select id="et"><option value="link">Link</option><option value="anexo">Anexo</option></select></div><div class="fld"><label for="en">Descrição da evidência</label><input id="en" placeholder="Ex.: Slides do comitê de dezembro"></div><div class="fld" id="eu-w"><label for="eu">Link (https://)</label><input id="eu" type="url" placeholder="https://"></div><div class="fld" id="ef-w" hidden><label for="ef">Arquivo</label><input id="ef" type="file"><p class="hint">No protótipo, só o nome do arquivo é guardado.</p></div><p class="msg" id="em"></p>`,
+    [{label:'Cancelar',cls:'sec'},{label:'Adicionar',fn:()=>{const t=$('#et').value,n=$('#en').value.trim(),u=$('#eu').value.trim(),f=$('#ef').files[0];
+      if(n.length<5){$('#em').textContent='Descreva a evidência (mínimo de 5 caracteres).';return false}
+      if(t==='link'&&!/^https:\/\/\S+\.\S+/.test(u)){$('#em').textContent='Informe um link válido começando com https://';return false}
+      if(t==='anexo'&&!f){$('#em').textContent='Selecione um arquivo.';return false}
+      if(f&&f.size>10*1024*1024){$('#em').textContent='O arquivo passa de 10 MB.';return false}
+      a.evs.push({id:uid('e'),tipo:t,nome:t==='anexo'?n+' ('+f.name+')':n,url:t==='link'?u:'',data:TODAY,val:false});a.atual=TODAY;hist(p,'Evidência adicionada em "'+a.desc.slice(0,50)+'…"');save();toast('Evidência adicionada. Aguardando validação do gestor.');rerender()}}]);
+    $('#et').addEventListener('change',e=>{$('#eu-w').hidden=e.target.value!=='link';$('#ef-w').hidden=e.target.value==='link'})},
+  ktog:d=>{const c=K(d.id);c.ativa=!c.ativa;audit((c.ativa?'Ativou':'Desativou')+' a competência '+c.nome);save();rerender()},
+  /* wizard */
+  wstep:d=>{const s=+d.s;if(s>WMAX)return;WS=s;rerender();window.scrollTo(0,0)},
+  wprev:()=>{WS=Math.max(0,WS-1);rerender();window.scrollTo(0,0)},
+  wnext:()=>{tried.add(WS);const e=validate(W),ks=Object.keys(e).filter(k=>stepOf(k)===WS);if(ks.length){refreshMsgs();rerender();toast('Corrija os campos destacados para avançar.',true);const f=document.getElementById(fid(ks[0]))||document.querySelector('.msg:not(:empty)');f&&f.focus?.();f&&f.scrollIntoView({block:'center'});return}WS++;WMAX=Math.max(WMAX,WS);rerender();window.scrollTo(0,0)},
+  wcomp:d=>{const i=W.comps.findIndex(c=>c.id===d.id);
+    if(i>=0){const n=W.acoes.filter(a=>a.comp===d.id).length;const rm=()=>{W.comps.splice(i,1);W.acoes=W.acoes.filter(a=>a.comp!==d.id);W._limit=false;rerender()};if(n)modal('Remover competência?',`<p>As ${n} ações cadastradas para ${esc(K(d.id).nome)} também serão removidas.</p>`,[{label:'Cancelar',cls:'sec'},{label:'Remover',cls:'danger',fn:rm}]);else rm();return}
+    if(W.comps.length>=LIMITE){W._limit=true;rerender();return}
+    W.comps.push({id:d.id,just:''});W._limit=false;rerender()},
+  wadd:d=>{const as=W.acoes.filter(a=>a.comp===d.c);const t=!as.some(a=>a.tipo==='70')?'70':!as.some(a=>a.tipo==='20')?'20':'10';const a=newAct(d.c,t);W.acoes.push(a);rerender();const f=document.getElementById(fid('acoes.'+a.id+'.desc'));f&&f.focus()},
+  wdel:d=>{W.acoes=W.acoes.filter(a=>a.id!==d.id);rerender()},
+  madd:()=>{W.marcos.push({id:uid('m'),titulo:'Novo marco',data:'',reg:null,adendos:[]});rerender()},
+  mdel:d=>{W.marcos=W.marcos.filter(m=>m.id!==d.id);rerender()},
+  wsave:()=>{const isNew=!S.pdis.some(p=>p.id===W.id);const p=commitW('Rascunho','Rascunho atualizado');toast(isNew?'Rascunho criado.':'Rascunho salvo.');location.hash='pdi-'+p.id},
+  wsubmit:()=>{[0,1,2,3].forEach(i=>tried.add(i));const e=validate(W);if(Object.keys(e).length){rerender();toast('Ainda há pendências.',true);return}
+    confirmImm('Enviar para aprovação?','Esta versão fica registrada no histórico com data e autor e não poderá ser editada até o gestor aprovar ou devolver.',()=>{const p=commitW('Em aprovação','Enviado para aprovação');toast('PDI enviado para aprovação.');location.hash='pdi-'+p.id},'Enviar')}
+};
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const fn=ACT[t.dataset.act];if(!fn)return;if(t.tagName!=='INPUT')e.preventDefault();try{fn(t.dataset,t)}catch(err){console.error(err);toast('Algo deu errado: '+err.message,true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeM();if(e.key==='Enter'&&e.target.matches('tr[data-act]'))location.hash=e.target.dataset.h});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM()});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.w!=null&&W){setW(t.dataset.w,t.value);touched.add(t.dataset.w);if(/\.tipo$/.test(t.dataset.w)){rerender();return}refreshMsgs()}
+  else if(t.id==='q'){F.q=t.value;$('#tb').innerHTML=tbody()}
+  else if(t.dataset.pct){const[,aid]=t.dataset.pct.split('|');$('#pl-'+aid).textContent=t.value+'%';$('#pb-'+aid).style.width=t.value+'%'}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.w==='cicloId'&&W){const c=CY(W.cicloId);W.marcos=W.marcos.filter(m=>m.reg).concat(mkMarcos(c).slice(W.marcos.filter(m=>m.reg).length));rerender()}
+  else if(t.dataset.f){F[t.dataset.f]=t.value;rerender()}
+  else if(t.id==='mask'){S.lgpd.mascarar=t.checked;audit((t.checked?'Ativou':'Desativou')+' o mascaramento de nomes nas exportações');save();toast(t.checked?'Exportações com nomes mascarados.':'Exportações com nomes visíveis.')}
+  else if(t.dataset.pct){const[pid,aid]=t.dataset.pct.split('|');const p=P_(pid),a=p.acoes.find(x=>x.id===aid),old=a.pct;a.pct=+t.value;a.atual=TODAY;hist(p,'Progresso de "'+a.desc.slice(0,50)+'…" alterado de '+old+'% para '+a.pct+'%');save();rerender();toast('Progresso atualizado para '+a.pct+'%.')}
+  else if(t.dataset.ev){const[pid,aid,eid]=t.dataset.ev.split('|');const p=P_(pid),a=p.acoes.find(x=>x.id===aid),ev=a.evs.find(x=>x.id===eid);ev.val=t.checked;hist(p,'Evidência "'+ev.nome+'" '+(t.checked?'validada':'desmarcada')+' pelo gestor');save();rerender()}
+  else if(t.id==='persona'){S.session=t.value;W=null;F.area=F.gestor=F.status='';F.q='';save();toast('Agora você está como '+ME().nome+' ('+({colaborador:'Colaborador',gestor:'Gestor',rh:'RH / T&D'})[role()]+').');if(location.hash==='#painel')route();else location.hash='painel'}});
+document.addEventListener('submit',e=>{if(e.target.id!=='kform')return;e.preventDefault();const n=$('#nk-nome').value.trim(),c=$('#nk-cat').value,d=$('#nk-desc').value.trim(),m=$('#nk-msg');
+  if(n.length<3){m.textContent='Informe o nome da competência.';return}if(S.comps.some(x=>x.nome.toLowerCase()===n.toLowerCase())){m.textContent='Já existe uma competência com esse nome.';return}if(d.length<20){m.textContent='Descreva o comportamento observável (mínimo de 20 caracteres).';return}
+  S.comps.push({id:uid('k'),nome:n,cat:c,desc:d,ativa:true});audit('Criou a competência '+n);save();toast('Competência adicionada ao catálogo.');rerender()});
+window.addEventListener('hashchange',route);
+
+/* ---------- início ---------- */
+function start(d){S=(d&&d.S)||load()||seed();save();$('#persona').innerHTML=personaHtml();window.claude?.hot?.snapshot?.(()=>({S}));route()}
+const hot=window.claude?.hot;
+if(hot&&hot.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script>
+</body>
+</html>
